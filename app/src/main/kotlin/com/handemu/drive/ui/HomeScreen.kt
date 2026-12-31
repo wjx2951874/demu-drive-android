@@ -1,0 +1,658 @@
+package com.handemu.drive.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.handemu.drive.core.AppState
+import com.handemu.drive.core.DriveItem
+import com.handemu.drive.core.Repo
+import com.handemu.drive.core.Store
+import com.handemu.drive.core.Thumbs
+import com.handemu.drive.core.UploadState
+import com.handemu.drive.core.Uploads
+import com.handemu.drive.core.bytesText
+import com.handemu.drive.core.timeText
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.File
+import top.yukonga.miuix.kmp.icon.extended.Folder
+import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.icon.extended.Search
+import top.yukonga.miuix.kmp.icon.extended.UploadCloud
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+@Composable
+fun HomeScreen(
+    onOpenTrash: () -> Unit,
+    onOpenShares: () -> Unit,
+    onOpenMe: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenPreview: (DriveItem) -> Unit,
+) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val scroll = MiuixScrollBehavior()
+    val color = MiuixTheme.colorScheme
+
+    var parentId by remember { mutableStateOf(Store.lastFolder.ifBlank { null }) }
+    var items by remember { mutableStateOf<List<DriveItem>>(emptyList()) }
+    var crumbs by remember { mutableStateOf<List<com.handemu.drive.core.Crumb>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var err by remember { mutableStateOf("") }
+    var reloadTick by remember { mutableIntStateOf(0) }
+
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+
+    var sheetItem by remember { mutableStateOf<DriveItem?>(null) }
+    var renaming by remember { mutableStateOf<DriveItem?>(null) }
+    var moving by remember { mutableStateOf<DriveItem?>(null) }
+    var sharing by remember { mutableStateOf<DriveItem?>(null) }
+    var newFolder by remember { mutableStateOf(false) }
+    var moreMenu by remember { mutableStateOf(false) }
+
+    val finishedBefore = remember { intArrayOf(Uploads.doneCount()) }
+
+    LaunchedEffect(parentId, reloadTick, query) {
+        loading = true
+        err = ""
+        try {
+            val r = Repo.ls(parentId, query)
+            items = r.items
+            crumbs = r.crumbs
+            if (parentId != null) Store.lastFolder = parentId!!
+            val m = runCatching { Repo.me() }.getOrNull()
+            if (m != null) {
+                AppState.me = m
+                AppState.quota = m.quota
+            }
+        } catch (e: Exception) {
+            err = errorText(e)
+            if (e is com.handemu.drive.core.ApiException && e.httpCode == 401) AuthLost()
+        } finally {
+            loading = false
+        }
+    }
+
+    // 上传队列里有新完成的，自动刷新当前目录
+    LaunchedEffect(Uploads.doneCount()) {
+        if (Uploads.doneCount() > finishedBefore[0]) {
+            finishedBefore[0] = Uploads.doneCount()
+            reloadTick++
+        }
+    }
+
+    val pickFiles = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            Uploads.enqueue(ctx, uris, parentId)
+            Toaster.show("已加入上传队列 ${uris.size} 个")
+        }
+    }
+
+    BackHandler(enabled = parentId != null) {
+        parentId = crumbs.getOrNull(crumbs.size - 2)?.id
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = color.surface,
+        topBar = {
+            TopAppBar(
+                title = if (parentId == null) "Demu 微盘" else (crumbs.lastOrNull()?.name ?: "文件夹"),
+                largeTitle = if (parentId == null) "Demu 微盘" else "",
+                color = color.surface,
+                titleColor = color.onSurface,
+                largeTitleColor = color.onSurface,
+                scrollBehavior = scroll,
+                navigationIcon = {
+                    if (parentId != null) MiuixBackButton(onClick = {
+                        parentId = crumbs.getOrNull(crumbs.size - 2)?.id
+                    })
+                },
+                actions = {
+                    IconButton(onClick = {
+                        searching = !searching
+                        if (!searching) query = ""
+                    }) {
+                        Icon(MiuixIcons.Search, contentDescription = "搜索")
+                    }
+                    IconButton(onClick = { moreMenu = true }) {
+                        Icon(MiuixIcons.More, contentDescription = "更多")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+
+            SpaceBar(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+
+            if (searching) {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    TextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = "在全部文件里搜名字",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            UploadBanner()
+
+            if (err.isNotBlank()) {
+                Text(
+                    err,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = androidx.compose.ui.graphics.Color(0xFFE5484D),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                )
+            }
+
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    loading && items.isEmpty() -> Text(
+                        "加载中…",
+                        style = MiuixTheme.textStyles.body2,
+                        color = color.onSurface.copy(alpha = 0.5f),
+                        modifier = Modifier.padding(24.dp),
+                    )
+
+                    items.isEmpty() -> EmptyBlock(
+                        text = if (query.isNotBlank()) "没找到叫「$query」的文件" else "这里还是空的，点下面「上传文件」放第一个",
+                    )
+
+                    else -> LazyColumn(Modifier.fillMaxSize()) {
+                        items(items, key = { it.id }) { item ->
+                            FileRow(
+                                item = item,
+                                onClick = {
+                                    when {
+                                        item.isFolder -> {
+                                            query = ""
+                                            parentId = item.id
+                                        }
+                                        item.isImage || item.isText -> onOpenPreview(item)
+                                        else -> sheetItem = item
+                                    }
+                                },
+                                onLongClick = { sheetItem = item },
+                            )
+                        }
+                        item { Spacer(Modifier.height(90.dp)) }
+                    }
+                }
+            }
+
+            if (crumbs.isNotEmpty() && parentId != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CrumbsBar(crumbs) { id ->
+                        query = ""
+                        parentId = id
+                    }
+                }
+            }
+
+            // 主操作常显：上传 + 新建文件夹，不放抽屉里
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ButtonPrimary(
+                    text = "上传文件",
+                    icon = MiuixIcons.UploadCloud,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    pickFiles.launch(arrayOf("*/*"))
+                }
+                ButtonSecondary(
+                    text = "新建文件夹",
+                    icon = MiuixIcons.Add,
+                    modifier = Modifier.weight(1f),
+                ) { newFolder = true }
+            }
+        }
+    }
+
+    if (moreMenu) {
+        MoreSheet(
+            onDismiss = { moreMenu = false },
+            onTrash = { moreMenu = false; onOpenTrash() },
+            onShares = { moreMenu = false; onOpenShares() },
+            onMe = { moreMenu = false; onOpenMe() },
+            onSettings = { moreMenu = false; onOpenSettings() },
+        )
+    }
+
+    sheetItem?.let { item ->
+        ItemSheet(
+            item = item,
+            onDismiss = { sheetItem = null },
+            onPreview = { sheetItem = null; onOpenPreview(item) },
+            onRename = { sheetItem = null; renaming = item },
+            onMove = { sheetItem = null; moving = item },
+            onShare = { sheetItem = null; sharing = item },
+            onDownload = {
+                sheetItem = null
+                scope.launch { downloadToLocal(ctx, item) }
+            },
+            onStar = {
+                sheetItem = null
+                scope.launch {
+                    try {
+                        Repo.star(listOf(item.id), !item.starred)
+                        reloadTick++
+                        Toaster.show(if (item.starred) "已取消星标" else "已加星标")
+                    } catch (e: Exception) {
+                        Toaster.show(errorText(e))
+                    }
+                }
+            },
+            onDelete = {
+                sheetItem = null
+                scope.launch {
+                    try {
+                        Repo.toTrash(listOf(item.id))
+                        reloadTick++
+                        Toaster.show("已移入回收站，保留 10 天")
+                    } catch (e: Exception) {
+                        Toaster.show(errorText(e))
+                    }
+                }
+            },
+        )
+    }
+
+    renaming?.let { item ->
+        TextInputDialog(
+            title = "重命名",
+            initial = item.name,
+            confirmText = "保存",
+            onDismiss = { renaming = null },
+            onConfirm = { name ->
+                renaming = null
+                scope.launch {
+                    try {
+                        Repo.rename(item.id, name)
+                        reloadTick++
+                    } catch (e: Exception) {
+                        Toaster.show(errorText(e))
+                    }
+                }
+            },
+        )
+    }
+
+    if (newFolder) {
+        TextInputDialog(
+            title = "新建文件夹",
+            initial = "",
+            confirmText = "创建",
+            onDismiss = { newFolder = false },
+            onConfirm = { name ->
+                newFolder = false
+                scope.launch {
+                    try {
+                        Repo.mkdir(parentId, name)
+                        reloadTick++
+                        Toaster.show("文件夹建好了")
+                    } catch (e: Exception) {
+                        Toaster.show(errorText(e))
+                    }
+                }
+            },
+        )
+    }
+
+    moving?.let { item ->
+        FolderPicker(
+            title = "把「${item.name}」放到",
+            onDismiss = { moving = null },
+            onPick = { target ->
+                moving = null
+                scope.launch {
+                    try {
+                        Repo.move(listOf(item.id), target)
+                        reloadTick++
+                        Toaster.show("已移动")
+                    } catch (e: Exception) {
+                        Toaster.show(errorText(e))
+                    }
+                }
+            },
+        )
+    }
+
+    sharing?.let { item ->
+        ShareDialog(
+            item = item,
+            onDismiss = { sharing = null },
+            onCreated = { link ->
+                sharing = null
+                Toaster.show("分享建好了，链接已复制")
+                val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                        as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Demu 微盘分享", link))
+            },
+        )
+    }
+}
+
+fun AuthLost() {
+    AppState.loggedIn = false
+}
+
+private suspend fun downloadToLocal(ctx: android.content.Context, item: DriveItem) {
+    try {
+        val dir = java.io.File(
+            android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
+            "Demu微盘"
+        )
+        val f = Thumbs.downloadOriginal(item.id, item.name, dir) { }
+        Toaster.show("已保存到 ${f.parentFile?.name}/${f.name}")
+    } catch (e: Exception) {
+        Toaster.show(errorText(e))
+    }
+}
+
+@Composable
+private fun SpaceBar(modifier: Modifier = Modifier) {
+    val q = AppState.quota
+    val ratio = if (q.spaceLimit <= 0) 0f else (q.spaceUsed.toFloat() / q.spaceLimit).coerceIn(0f, 1f)
+    val color = MiuixTheme.colorScheme
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(color = color.surfaceContainer)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Demu 微盘空间", style = MiuixTheme.textStyles.footnote1, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${bytesText(q.spaceUsed)} / ${bytesText(q.spaceLimit)}",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = color.onSurface.copy(alpha = 0.6f),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Box(
+                Modifier.fillMaxWidth().height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(color.onSurface.copy(alpha = 0.1f))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(ratio.coerceAtLeast(0.02f)).height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(color.primary)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UploadBanner() {
+    if (Uploads.activeCount() == 0 && Uploads.failedCount() == 0) return
+    val color = MiuixTheme.colorScheme
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = CardDefaults.defaultColors(color = color.surfaceContainer),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Text(Uploads.label(), style = MiuixTheme.textStyles.footnote1)
+            val running = Uploads.jobs.firstOrNull { it.state == UploadState.RUNNING }
+            if (running != null) {
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    Modifier.fillMaxWidth().height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(color.onSurface.copy(alpha = 0.1f))
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth(running.progress.coerceIn(0.01f, 1f)).height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(color.primary)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyBlock(text: String) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            MiuixIcons.Folder,
+            contentDescription = null,
+            tint = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+            modifier = Modifier.size(56.dp),
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+        )
+    }
+}
+
+@Composable
+private fun FileRow(item: DriveItem, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val color = MiuixTheme.colorScheme
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
+        colors = CardDefaults.defaultColors(color = color.surfaceContainer),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(44.dp)) {
+                if (item.isImage) {
+                    ThumbImage(item.id, Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)))
+                } else {
+                    Box(
+                        Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
+                            .background(color.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            iconOf(item),
+                            contentDescription = null,
+                            tint = color.primary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        item.name,
+                        style = MiuixTheme.textStyles.body2,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (item.starred) {
+                        Text(" ★", color = color.primary, fontSize = 12.sp)
+                    }
+                    if (item.refs > 1) {
+                        Text(
+                            "  ×${item.refs}",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = color.onSurface.copy(alpha = 0.45f),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    if (item.isFolder) "文件夹" else "${bytesText(item.size)} · ${timeText(item.updatedAt)}",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = color.onSurface.copy(alpha = 0.5f),
+                )
+            }
+            IconButton(onClick = onLongClick) {
+                Icon(
+                    MiuixIcons.More,
+                    contentDescription = "更多",
+                    tint = color.onSurface.copy(alpha = 0.5f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ThumbImage(id: String, modifier: Modifier = Modifier) {
+    var bmp by remember(id) { mutableStateOf(Thumbs.cached(id)) }
+    LaunchedEffect(id) {
+        if (bmp == null) bmp = Thumbs.load(id)
+    }
+    val b = bmp
+    if (b != null) {
+        Image(
+            bitmap = b.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
+    } else {
+        Box(
+            modifier.background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                MiuixIcons.File,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CrumbsBar(crumbs: List<com.handemu.drive.core.Crumb>, onPick: (String?) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "全部文件",
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.primary,
+            modifier = Modifier.clickable { onPick(null) }.padding(vertical = 4.dp),
+        )
+        crumbs.forEach { c ->
+            Text(
+                " / ",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+            )
+            Text(
+                c.name,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable { onPick(c.id) }.padding(vertical = 4.dp),
+            )
+        }
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ButtonPrimary(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    top.yukonga.miuix.kmp.basic.Button(
+        onClick = onClick,
+        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
+        modifier = modifier.height(46.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text)
+    }
+}
+
+@Composable
+private fun ButtonSecondary(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    top.yukonga.miuix.kmp.basic.Button(
+        onClick = onClick,
+        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColors(
+            color = MiuixTheme.colorScheme.surfaceContainerHigh
+        ),
+        modifier = modifier.height(46.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text)
+    }
+}

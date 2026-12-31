@@ -1,0 +1,221 @@
+package com.handemu.drive.ui
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.handemu.drive.core.Backup
+import com.handemu.drive.core.Store
+import com.handemu.drive.core.Thumbs
+import com.handemu.drive.core.Uploads
+import com.handemu.drive.core.bytesText
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+@Composable
+fun SettingsScreen(onBack: () -> Unit, onOpenGuide: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val color = MiuixTheme.colorScheme
+    val scroll = MiuixScrollBehavior()
+
+    var backupOn by remember { mutableStateOf(Store.backupEnabled) }
+    var wifiOnly by remember { mutableStateOf(Store.backupWifiOnly) }
+    var cacheSize by remember { mutableStateOf(Thumbs.cacheBytes()) }
+    var running by remember { mutableStateOf(false) }
+
+    fun startBackup() {
+        scope.launch {
+            try {
+                running = true
+                val p = Backup.plan(ctx, 30)
+                if (p.photos.isEmpty()) {
+                    Toaster.show("最近 30 天没有新照片")
+                    return@launch
+                }
+                if (p.tooBig) {
+                    Toaster.show(
+                        "这些照片共 ${bytesText(p.totalBytes)}，盘里只剩 ${bytesText(p.freeBytes)}，先清点空间再备份"
+                    )
+                    return@launch
+                }
+                val n = Backup.enqueue(ctx, 30)
+                Toaster.show(if (n == 0) "都已经备份过了" else "已加入上传队列 $n 张")
+            } catch (e: Exception) {
+                Toaster.show(errorText(e))
+            } finally {
+                running = false
+            }
+        }
+    }
+
+    val permLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            Store.backupEnabled = true
+            backupOn = true
+            startBackup()
+        } else {
+            Store.backupEnabled = false
+            backupOn = false
+            Toaster.show("没给相册权限，自动备份开不了")
+        }
+    }
+
+    BackHandler(enabled = true) { onBack() }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+        containerColor = color.surface,
+        topBar = {
+            TopAppBar(
+                title = "设置",
+                largeTitle = "设置",
+                color = color.surface,
+                titleColor = color.onSurface,
+                largeTitleColor = color.onSurface,
+                scrollBehavior = scroll,
+                navigationIcon = { MiuixBackButton(onClick = onBack) },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(Modifier.height(6.dp))
+            SectionTitle("相册备份")
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    SwitchPreference(
+                        checked = backupOn,
+                        onCheckedChange = { on ->
+                            if (on) {
+                                if (!Backup.hasPermission(ctx)) {
+                                    permLauncher.launch(Backup.permissionName())
+                                } else {
+                                    Store.backupEnabled = true
+                                    backupOn = true
+                                    startBackup()
+                                }
+                            } else {
+                                Store.backupEnabled = false
+                                backupOn = false
+                            }
+                        },
+                        title = "自动备份相册",
+                        summary = "每次打开 App 把最近 30 天的新照片传到「相册备份」文件夹，已传过的跳过",
+                    )
+                    SwitchPreference(
+                        checked = wifiOnly,
+                        onCheckedChange = {
+                            wifiOnly = it
+                            Store.backupWifiOnly = it
+                        },
+                        title = "只在 Wi-Fi 下备份",
+                        summary = "用流量时不自动传，省流量",
+                    )
+                    ArrowPreference(
+                        title = if (running) "正在排队…" else "立即备份一次",
+                        summary = "只传最近 30 天里的新照片",
+                        onClick = {
+                            if (running) return@ArrowPreference
+                            if (!Backup.hasPermission(ctx)) {
+                                permLauncher.launch(Backup.permissionName())
+                            } else {
+                                startBackup()
+                            }
+                        },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            SectionTitle("上传与缓存")
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    ArrowPreference(
+                        title = "上传队列",
+                        summary = Uploads.label().ifBlank { "现在没有在传的" },
+                        onClick = {
+                            Uploads.clearFinished()
+                            Toaster.show("已清掉队列里完成的记录")
+                        },
+                    )
+                    ArrowPreference(
+                        title = "缩略图缓存",
+                        summary = "${bytesText(cacheSize)}，清掉不影响盘里的文件，下次重新拉",
+                        onClick = {
+                            Thumbs.clear()
+                            cacheSize = Thumbs.cacheBytes()
+                            Toaster.show("缓存已清空")
+                        },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            SectionTitle("帮助")
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    ArrowPreference(
+                        title = "使用教程",
+                        summary = "怎么传、怎么分享、笔记和盘怎么联动",
+                        onClick = onOpenGuide,
+                    )
+                    ArrowPreference(
+                        title = "关于",
+                        summary = "Demu 微盘 1.0.0 · 和服务端共用一份空间",
+                        onClick = {
+                            Toaster.show("Demu 微盘 Android 1.0.0")
+                        },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(30.dp))
+            Text(
+                "账号：${Store.email.ifBlank { "未绑定" }}",
+                style = MiuixTheme.textStyles.footnote1,
+                color = color.onSurface.copy(alpha = 0.45f),
+                modifier = Modifier.padding(start = 12.dp),
+            )
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+fun isWifi(ctx: Context): Boolean {
+    val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val n = cm.activeNetwork ?: return false
+    val cap = cm.getNetworkCapabilities(n) ?: return false
+    return cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+}

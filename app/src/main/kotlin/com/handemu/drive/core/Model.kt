@@ -1,0 +1,90 @@
+package com.handemu.drive.core
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+data class DriveItem(
+    val id: String,
+    val name: String,
+    val kind: String,
+    val size: Long,
+    val mime: String,
+    val parentId: String?,
+    val starred: Boolean,
+    val updatedAt: Long,
+    val trashedAt: Long?,
+    val refs: Int,
+) {
+    val isFolder: Boolean get() = kind == "folder"
+    val isImage: Boolean get() = mime.startsWith("image/")
+    val isVideo: Boolean get() = mime.startsWith("video/")
+    val isText: Boolean get() = mime.startsWith("text/") || mime.contains("json") || mime.contains("xml")
+}
+
+data class Crumb(val id: String, val name: String)
+
+data class LsResult(val parentId: String?, val crumbs: List<Crumb>, val items: List<DriveItem>)
+
+data class Quota(
+    val spaceUsed: Long = 0,
+    val spaceLimit: Long = 5L * 1024 * 1024 * 1024,
+    val monthUsed: Long = 0,
+    val monthLimit: Long = 3L * 1024 * 1024 * 1024,
+)
+
+data class MeInfo(
+    val enabled: Boolean = true,
+    val uid: String = "",
+    val nickname: String = "",
+    val email: String = "",
+    val quota: Quota = Quota(),
+    val fileCount: Int = 0,
+    val folderCount: Int = 0,
+)
+
+data class ShareItem(
+    val id: String,
+    val token: String,
+    val url: String,
+    val nodeName: String,
+    val hasPassword: Boolean,
+    val sponsor: Boolean,
+    val expiresAt: Long?,
+    val maxDownloads: Int,
+    val downloads: Int,
+    val views: Int,
+    val revoked: Boolean,
+)
+
+/** 应用全局可观察状态：登录态、配额、上传队列、当前目录 */
+object AppState {
+    var me by mutableStateOf<MeInfo?>(null)
+    var loggedIn by mutableStateOf(Store.isLoggedIn())
+    var quota by mutableStateOf(Quota())
+    var uploading by mutableStateOf(0)
+    var uploadDone by mutableStateOf(0)
+    var lastError by mutableStateOf("")
+
+    fun clear() {
+        loggedIn = false
+        me = null
+        quota = Quota()
+    }
+}
+
+fun bytesText(n: Long): String {
+    if (n < 1024) return "$n B"
+    val kb = n / 1024.0
+    if (kb < 1024) return String.format("%.0f KB", kb)
+    val mb = kb / 1024.0
+    if (mb < 1024) return String.format("%.1f MB", mb)
+    return String.format("%.2f GB", mb / 1024.0)
+}
+
+fun timeText(ts: Long): String {
+    if (ts <= 0) return ""
+    val d = java.util.Date(ts)
+    val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA)
+    return fmt.format(d)
+}

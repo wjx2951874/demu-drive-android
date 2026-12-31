@@ -1,0 +1,2 @@
+-keep class top.yukonga.miuix.** { *; }
+-dontwarn org.jetbrains.annotations.**
