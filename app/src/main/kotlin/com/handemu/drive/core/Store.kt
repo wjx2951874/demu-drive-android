@@ -59,6 +59,11 @@ object Store {
         get() = sp.getLong("backup_since", 0L)
         set(v) = sp.edit().putLong("backup_since", v).apply()
 
+    /** 底栏外观：0 柔光玻璃 / 1 悬浮 / 2 默认（跟 stamp 课程表、DemuConnect 同一套三态） */
+    var barMode: Int
+        get() = sp.getInt("bar_mode", 0)
+        set(v) = sp.edit().putInt("bar_mode", v).apply()
+
     /** 上次停留的文件夹，下次打开 App 直接回到这里 */
     var lastFolder: String
         get() = sp.getString("last_folder", "") ?: ""

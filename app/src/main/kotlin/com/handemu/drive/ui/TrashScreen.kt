@@ -46,7 +46,7 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun TrashScreen(onBack: () -> Unit) {
+fun TrashScreen(onBack: (() -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     val color = MiuixTheme.colorScheme
     val scroll = MiuixScrollBehavior()
@@ -68,7 +68,7 @@ fun TrashScreen(onBack: () -> Unit) {
         }
     }
 
-    BackHandler(enabled = true) { onBack() }
+    BackHandler(enabled = onBack != null) { onBack?.invoke() }
 
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
@@ -81,7 +81,7 @@ fun TrashScreen(onBack: () -> Unit) {
                 titleColor = color.onSurface,
                 largeTitleColor = color.onSurface,
                 scrollBehavior = scroll,
-                navigationIcon = { MiuixBackButton(onClick = onBack) },
+                navigationIcon = { onBack?.let { MiuixBackButton(onClick = it) } },
                 actions = {
                     if (items.isNotEmpty()) {
                         TextButton(text = "清空", onClick = { confirmEmpty = true })

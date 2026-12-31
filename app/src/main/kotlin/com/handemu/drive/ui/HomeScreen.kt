@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,7 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.AddFolder
 import top.yukonga.miuix.kmp.icon.extended.File
 import top.yukonga.miuix.kmp.icon.extended.Folder
 import top.yukonga.miuix.kmp.icon.extended.More
@@ -69,6 +71,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun HomeScreen(
+    jumpTo: String? = null,
+    onJumpConsumed: () -> Unit = {},
     onOpenTrash: () -> Unit,
     onOpenShares: () -> Unit,
     onOpenMe: () -> Unit,
@@ -80,12 +84,20 @@ fun HomeScreen(
     val scroll = MiuixScrollBehavior()
     val color = MiuixTheme.colorScheme
 
-    var parentId by remember { mutableStateOf(Store.lastFolder.ifBlank { null }) }
+    var parentId by rememberSaveable { mutableStateOf(Store.lastFolder.ifBlank { null }) }
     var items by remember { mutableStateOf<List<DriveItem>>(emptyList()) }
     var crumbs by remember { mutableStateOf<List<com.handemu.drive.core.Crumb>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var err by remember { mutableStateOf("") }
     var reloadTick by remember { mutableIntStateOf(0) }
+
+    // 从「最近 / 星标」点文件夹跳进来：直接落到那个目录
+    LaunchedEffect(jumpTo) {
+        if (jumpTo != null) {
+            parentId = jumpTo
+            onJumpConsumed()
+        }
+    }
 
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -175,6 +187,29 @@ fun HomeScreen(
 
             SpaceBar(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
 
+            // 列表头：面包屑在左，上传 / 新建文件夹在右——主操作常显，不藏进抽屉
+            Row(
+                Modifier.fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(Modifier.weight(1f)) {
+                    CrumbsBar(crumbs) { id ->
+                        query = ""
+                        parentId = id
+                    }
+                }
+                RoundMiniButton(
+                    MiuixIcons.AddFolder,
+                    "新建文件夹",
+                    tint = color.onSurface.copy(alpha = 0.65f),
+                ) { newFolder = true }
+                RoundMiniButton(MiuixIcons.UploadCloud, "上传文件", tint = color.primary) {
+                    pickFiles.launch(arrayOf("*/*"))
+                }
+            }
+
             if (searching) {
                 Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                     TextField(
@@ -207,7 +242,7 @@ fun HomeScreen(
                     )
 
                     items.isEmpty() -> EmptyBlock(
-                        text = if (query.isNotBlank()) "没找到叫「$query」的文件" else "这里还是空的，点下面「上传文件」放第一个",
+                        text = if (query.isNotBlank()) "没找到叫「$query」的文件" else "这里还是空的，点右上角那个 ↑ 把第一个文件传上来",
                     )
 
                     else -> LazyColumn(Modifier.fillMaxSize()) {
@@ -227,41 +262,11 @@ fun HomeScreen(
                                 onLongClick = { sheetItem = item },
                             )
                         }
-                        item { Spacer(Modifier.height(90.dp)) }
+                        item { Spacer(Modifier.height(130.dp)) }
                     }
                 }
             }
 
-            if (crumbs.isNotEmpty() && parentId != null) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CrumbsBar(crumbs) { id ->
-                        query = ""
-                        parentId = id
-                    }
-                }
-            }
-
-            // 主操作常显：上传 + 新建文件夹，不放抽屉里
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ButtonPrimary(
-                    text = "上传文件",
-                    icon = MiuixIcons.UploadCloud,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    pickFiles.launch(arrayOf("*/*"))
-                }
-                ButtonSecondary(
-                    text = "新建文件夹",
-                    icon = MiuixIcons.Add,
-                    modifier = Modifier.weight(1f),
-                ) { newFolder = true }
-            }
         }
     }
 
@@ -490,7 +495,7 @@ private fun EmptyBlock(text: String) {
 }
 
 @Composable
-private fun FileRow(item: DriveItem, onClick: () -> Unit, onLongClick: () -> Unit) {
+fun FileRow(item: DriveItem, onClick: () -> Unit, onLongClick: () -> Unit) {
     val color = MiuixTheme.colorScheme
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),

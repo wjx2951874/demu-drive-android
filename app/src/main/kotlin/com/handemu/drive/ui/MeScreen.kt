@@ -51,7 +51,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun MeScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onOpenSettings: () -> Unit,
     onLoggedOut: () -> Unit,
 ) {
@@ -77,20 +77,20 @@ fun MeScreen(
         runCatching { Repo.davState() }.getOrNull()?.let { dav = it }
     }
 
-    BackHandler(enabled = true) { onBack() }
+    BackHandler(enabled = onBack != null) { onBack?.invoke() }
 
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
         containerColor = color.surface,
         topBar = {
             TopAppBar(
-                title = "个人中心",
-                largeTitle = "个人中心",
+                title = "我的",
+                largeTitle = "我的",
                 color = color.surface,
                 titleColor = color.onSurface,
                 largeTitleColor = color.onSurface,
                 scrollBehavior = scroll,
-                navigationIcon = { MiuixBackButton(onClick = onBack) },
+                navigationIcon = { onBack?.let { MiuixBackButton(onClick = it) } },
             )
         },
     ) { padding ->

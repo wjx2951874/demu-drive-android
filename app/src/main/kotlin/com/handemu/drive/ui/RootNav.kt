@@ -1,19 +1,24 @@
 package com.handemu.drive.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.handemu.drive.core.AppState
@@ -21,21 +26,38 @@ import com.handemu.drive.core.Backup
 import com.handemu.drive.core.DriveItem
 import com.handemu.drive.core.Repo
 import com.handemu.drive.core.Store
+import com.handemu.drive.ui.glass.AppShell
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Favorites
+import top.yukonga.miuix.kmp.icon.extended.Folder
+import top.yukonga.miuix.kmp.icon.extended.Recent
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 一级页面：五个 Tab，底栏是悬浮胶囊（可切玻璃/悬浮/默认） */
+private val TABS: List<Pair<String, ImageVector>> = listOf(
+    "文件" to MiuixIcons.Folder,
+    "最近" to MiuixIcons.Recent,
+    "星标" to MiuixIcons.Favorites,
+    "回收站" to MiuixIcons.Delete,
+    "我的" to Icons.Filled.Person,
+)
+
+/** 二级页：整屏进入，底栏收起，系统返回先回上一级而不是退出 App */
+sealed interface Detail {
+    data object Settings : Detail
+    data object Guide : Detail
+    data object Shares : Detail
+    data class Preview(val item: DriveItem) : Detail
+}
 
 sealed interface Route {
     data object Boot : Route
     data object Onboarding : Route
     data object Login : Route
-    data object Home : Route
-    data object Trash : Route
-    data object Shares : Route
-    data object Me : Route
-    data object Settings : Route
-    data object Guide : Route
-    data class Preview(val item: DriveItem) : Route
+    data object Main : Route
 }
 
 @Composable
@@ -52,11 +74,11 @@ fun RootNav() {
     }
 
     Box(Modifier.fillMaxSize()) {
-        when (val r = route) {
+        when (route) {
             Route.Boot -> BootScreen(
                 onNeedLogin = { route = Route.Login },
                 onReady = {
-                    route = Route.Home
+                    route = Route.Main
                     // 开启相册备份时，进来顺手跑一次增量（不拦截用户操作）
                     if (Store.backupEnabled && Backup.hasPermission(ctx) && (!Store.backupWifiOnly || isWifi(ctx))) {
                         scope.launch {
@@ -72,41 +94,98 @@ fun RootNav() {
                 route = Route.Login
             })
 
-            Route.Login -> LoginScreen(onLoggedIn = { route = Route.Home })
+            Route.Login -> LoginScreen(onLoggedIn = { route = Route.Main })
 
-            Route.Home -> HomeScreen(
-                onOpenTrash = { route = Route.Trash },
-                onOpenShares = { route = Route.Shares },
-                onOpenMe = { route = Route.Me },
-                onOpenSettings = { route = Route.Settings },
-                onOpenPreview = { route = Route.Preview(it) },
-            )
-
-            Route.Trash -> TrashScreen(onBack = { route = Route.Home })
-
-            Route.Shares -> SharesScreen(onBack = { route = Route.Home })
-
-            Route.Me -> MeScreen(
-                onBack = { route = Route.Home },
-                onOpenSettings = { route = Route.Settings },
-                onLoggedOut = { route = Route.Login },
-            )
-
-            Route.Settings -> SettingsScreen(
-                onBack = { route = Route.Home },
-                onOpenGuide = { route = Route.Guide },
-            )
-
-            Route.Guide -> GuideScreen(onBack = { route = Route.Settings })
-
-            is Route.Preview -> PreviewScreen(
-                item = r.item,
-                onBack = { route = Route.Home },
-                onUnauthorized = { route = Route.Login },
-            )
+            Route.Main -> MainShell()
         }
 
         ToastHost(Modifier.fillMaxSize())
+    }
+}
+
+/**
+ * 主壳：和 stamp 课程表 / DemuConnect 同一套结构。
+ * AppShell 在最外层录制页面内容，悬浮胶囊画在内容层之外（采样不会卷进自己）；
+ * 一级 Tab 页面各带 Miuix 大标题顶栏，二级页 showBar=false 收起底栏。
+ */
+@Composable
+private fun MainShell() {
+    var tab by remember { mutableIntStateOf(0) }
+    var detail by remember { mutableStateOf<Detail?>(null) }
+    var barMode by remember { mutableIntStateOf(Store.barMode) }
+    var folderJump by remember { mutableStateOf<String?>(null) }
+
+    val inPreview = detail is Detail.Preview
+
+    // 二级页系统返回：先落回 Tab，不直接退出 App
+    BackHandler(enabled = detail != null) { detail = null }
+
+    AppShell(
+        barMode = barMode,
+        selected = tab,
+        tabs = TABS,
+        onSelect = { i ->
+            tab = i
+            detail = null
+        },
+        showBar = !inPreview,
+    ) {
+        when (val d = detail) {
+            Detail.Settings -> SettingsScreen(
+                onBack = { detail = null },
+                onOpenGuide = { detail = Detail.Guide },
+                barMode = barMode,
+                onBarMode = {
+                    barMode = it
+                    Store.barMode = it
+                },
+            )
+
+            Detail.Guide -> GuideScreen(onBack = { detail = Detail.Settings })
+
+            Detail.Shares -> SharesScreen(onBack = { detail = null })
+
+            is Detail.Preview -> PreviewScreen(
+                item = d.item,
+                onBack = { detail = null },
+                onUnauthorized = { AppState.loggedIn = false },
+            )
+
+            null -> when (tab) {
+                0 -> HomeScreen(
+                    jumpTo = folderJump,
+                    onJumpConsumed = { folderJump = null },
+                    onOpenTrash = { tab = 3 },
+                    onOpenShares = { detail = Detail.Shares },
+                    onOpenMe = { tab = 4 },
+                    onOpenSettings = { detail = Detail.Settings },
+                    onOpenPreview = { detail = Detail.Preview(it) },
+                )
+
+                1 -> RecentScreen(
+                    onOpenPreview = { detail = Detail.Preview(it) },
+                    onOpenFolder = {
+                        folderJump = it.id
+                        tab = 0
+                    },
+                )
+
+                2 -> StarredScreen(
+                    onOpenPreview = { detail = Detail.Preview(it) },
+                    onOpenFolder = {
+                        folderJump = it.id
+                        tab = 0
+                    },
+                )
+
+                3 -> TrashScreen()
+
+                else -> MeScreen(
+                    onOpenSettings = { detail = Detail.Settings },
+                    onLoggedOut = { AppState.loggedIn = false },
+                )
+            }
+        }
     }
 }
 

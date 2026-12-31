@@ -6,13 +6,20 @@ import android.net.NetworkCapabilities
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,9 +27,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.handemu.drive.core.Backup
 import com.handemu.drive.core.Store
@@ -40,7 +51,12 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenGuide: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenGuide: () -> Unit,
+    barMode: Int = 0,
+    onBarMode: (Int) -> Unit = {},
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val color = MiuixTheme.colorScheme
@@ -183,6 +199,22 @@ fun SettingsScreen(onBack: () -> Unit, onOpenGuide: () -> Unit) {
             }
 
             Spacer(Modifier.height(14.dp))
+            SectionTitle("外观")
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    RadioLine("柔光玻璃底栏", "和 DemuConnect、stamp 课程表同一套，胶囊里透出下面的内容", barMode == 0) {
+                        onBarMode(0)
+                    }
+                    RadioLine("悬浮底栏", "胶囊浮在上面但不做折射，省电、老机型更稳", barMode == 1) {
+                        onBarMode(1)
+                    }
+                    RadioLine("默认底栏", "贴底的一条普通导航，最省事", barMode == 2) {
+                        onBarMode(2)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
             SectionTitle("帮助")
             Card(Modifier.fillMaxWidth()) {
                 Column {
@@ -218,4 +250,35 @@ fun isWifi(ctx: Context): Boolean {
     val n = cm.activeNetwork ?: return false
     val cap = cm.getNetworkCapabilities(n) ?: return false
     return cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+}
+
+
+/** 单选一行：左边两行字，右边一颗实心/空心圆点 */
+@Composable
+private fun RadioLine(title: String, summary: String, checked: Boolean, onClick: () -> Unit) {
+    val color = MiuixTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MiuixTheme.textStyles.body2, fontWeight = FontWeight.Medium)
+            Text(
+                summary,
+                style = MiuixTheme.textStyles.footnote1,
+                color = color.onSurface.copy(alpha = 0.55f),
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier.size(20.dp).clip(CircleShape)
+                .background(if (checked) color.primary else color.onSurface.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White))
+            }
+        }
+    }
 }

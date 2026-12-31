@@ -25,8 +25,8 @@ android {
         applicationId = "com.handemu.drive"
         minSdk = 33
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     signingConfigs {
@@ -86,6 +86,7 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.4")
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.4")
     implementation("top.yukonga.miuix.kmp:miuix-icons-android:0.9.4")
+    implementation("androidx.compose.material:material-icons-core:1.7.8")
 
     // Miuix 弹窗/菜单内部引用 androidx.navigationevent，缺了直接编译不过
     implementation("androidx.navigationevent:navigationevent:1.1.2")
