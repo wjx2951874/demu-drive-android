@@ -32,9 +32,10 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                 runCatching { Repo.me() }.getOrNull()?.let {
                     AppState.me = it
                     AppState.quota = it.quota
-                    Store.nickname = it.nickname
-                    Store.avatar = it.avatar.orEmpty()
+                    if (it.nickname.isNotBlank()) Store.nickname = it.nickname
                 }
+                // 头像是账户服务的字段，盘服务没有，单独取一次
+                runCatching { adapter.me() }.getOrNull()?.let { Store.avatar = it.avatarUrl }
                 onLoggedIn()
             }
         },

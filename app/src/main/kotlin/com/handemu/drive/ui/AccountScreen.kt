@@ -79,9 +79,9 @@ fun AccountScreen(onBack: () -> Unit, onLoggedOut: () -> Unit) {
                     runCatching { Repo.me() }.getOrNull()?.let { me ->
                         AppState.me = me
                         AppState.quota = me.quota
-                        Store.nickname = me.nickname
-                        Store.avatar = me.avatar.orEmpty()
+                        if (me.nickname.isNotBlank()) Store.nickname = me.nickname
                     }
+                    runCatching { adapter.me() }.getOrNull()?.let { Store.avatar = it.avatarUrl }
                 }
             },
             extraContent = {
