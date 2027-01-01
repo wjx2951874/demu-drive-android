@@ -68,7 +68,22 @@ fun AccountScreen(onBack: () -> Unit, onLoggedOut: () -> Unit) {
                     onLoggedOut()
                 }
             },
-            onSessionUpdated = { s -> Store.token = s.token },
+            onSessionUpdated = { s ->
+                // 改密/重置后旧 token 会立刻失效，这里必须把新票写回，并重新拉一次资料：
+                // 否则返回「我的」还是老昵称，刷新一次就掉登录。
+                Store.token = s.token
+                if (s.email.isNotBlank()) Store.email = s.email
+                val n = s.nickname.ifBlank { s.username }
+                if (n.isNotBlank()) Store.nickname = n
+                scope.launch {
+                    runCatching { Repo.me() }.getOrNull()?.let { me ->
+                        AppState.me = me
+                        AppState.quota = me.quota
+                        Store.nickname = me.nickname
+                        Store.avatar = me.avatar.orEmpty()
+                    }
+                }
+            },
             extraContent = {
                 val q = AppState.me?.quota ?: AppState.quota
                 Card(Modifier.fillMaxWidth()) {
