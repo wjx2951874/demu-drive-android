@@ -45,11 +45,15 @@ import com.handemu.drive.core.Repo
 import com.handemu.drive.core.Store
 import com.handemu.drive.core.Thumbs
 import com.handemu.drive.core.UploadState
+import com.handemu.drive.core.Downloads
 import com.handemu.drive.core.Uploads
 import com.handemu.drive.core.bytesText
 import com.handemu.drive.core.timeText
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -102,6 +106,7 @@ fun HomeScreen(
         }
     }
 
+    var view by rememberSaveable { mutableIntStateOf(0) }   // 0=目录 1=最近 2=星标
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
 
@@ -114,14 +119,19 @@ fun HomeScreen(
 
     val finishedBefore = remember { intArrayOf(Uploads.doneCount()) }
 
-    LaunchedEffect(parentId, reloadTick, query) {
+    LaunchedEffect(parentId, reloadTick, query, view) {
         loading = true
         err = ""
         try {
-            val r = Repo.ls(parentId, query)
-            items = r.items
-            crumbs = r.crumbs
-            if (parentId != null) Store.lastFolder = parentId!!
+            if (view == 0) {
+                val r = Repo.ls(parentId, query)
+                items = r.items
+                crumbs = r.crumbs
+                if (parentId != null) Store.lastFolder = parentId!!
+            } else {
+                items = if (view == 1) Repo.recent() else Repo.starred()
+                crumbs = emptyList()
+            }
             val m = runCatching { Repo.me() }.getOrNull()
             if (m != null) {
                 AppState.me = m
@@ -161,8 +171,18 @@ fun HomeScreen(
         containerColor = color.surface,
         topBar = {
             TopAppBar(
-                title = if (parentId == null) "Demu 微盘" else (crumbs.lastOrNull()?.name ?: "文件夹"),
-                largeTitle = if (parentId == null) "Demu 微盘" else "",
+                title = when {
+                    view == 1 -> "最近访问"
+                    view == 2 -> "星标"
+                    parentId == null -> "Demu 微盘"
+                    else -> crumbs.lastOrNull()?.name ?: "文件夹"
+                },
+                largeTitle = when {
+                    view == 1 -> "最近访问"
+                    view == 2 -> "星标"
+                    parentId == null -> "Demu 微盘"
+                    else -> crumbs.lastOrNull()?.name ?: "文件夹"
+                },
                 color = color.surface,
                 titleColor = color.onSurface,
                 largeTitleColor = color.onSurface,
@@ -179,8 +199,17 @@ fun HomeScreen(
                     }) {
                         Icon(MiuixIcons.Search, contentDescription = "搜索")
                     }
-                    IconButton(onClick = { moreMenu = true }) {
-                        Icon(MiuixIcons.More, contentDescription = "更多")
+                    Box {
+                        IconButton(onClick = { moreMenu = true }) {
+                            Icon(MiuixIcons.More, contentDescription = "更多")
+                        }
+                        MoreSheet(
+                            show = moreMenu,
+                            onDismiss = { moreMenu = false },
+                            onTrash = { moreMenu = false; onOpenTrash() },
+                            onShares = { moreMenu = false; onOpenShares() },
+                            onSettings = { moreMenu = false; onOpenSettings() },
+                        )
                     }
                 },
             )
@@ -195,8 +224,8 @@ fun HomeScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                QuickChip("最近", MiuixIcons.Recent, onOpenRecent)
-                QuickChip("星标", MiuixIcons.Favorites, onOpenStarred)
+                QuickChip("最近", MiuixIcons.Recent, view == 1) { view = if (view == 1) 0 else 1 }
+                QuickChip("星标", MiuixIcons.Favorites, view == 2) { view = if (view == 2) 0 else 2 }
             }
 
             // 列表头：面包屑在左，上传 / 新建文件夹在右——主操作常显，不藏进抽屉
@@ -207,9 +236,18 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(Modifier.weight(1f)) {
-                    CrumbsBar(crumbs) { id ->
-                        query = ""
-                        parentId = id
+                    if (view == 0) {
+                        CrumbsBar(crumbs) { id ->
+                            query = ""
+                            parentId = id
+                        }
+                    } else {
+                        Text(
+                            "← 我的文件",
+                            style = MiuixTheme.textStyles.body2,
+                            color = color.primary,
+                            modifier = Modifier.clickable { view = 0; parentId = null }.padding(vertical = 6.dp),
+                        )
                     }
                 }
                 RoundMiniButton(
@@ -253,8 +291,16 @@ fun HomeScreen(
                         modifier = Modifier.padding(24.dp),
                     )
 
-                    items.isEmpty() -> EmptyBlock(
-                        text = if (query.isNotBlank()) "没找到叫「$query」的文件" else "这里还是空的，点右上角那个 ↑ 把第一个文件传上来",
+                    items.isEmpty() -> EmptyHome(
+                        text = when {
+                            view == 1 -> "最近还没动过文件"
+                            view == 2 -> "还没有打星标的文件，长按文件就能标"
+                            query.isNotBlank() -> "没找到叫「$query」的文件"
+                            else -> "这个位置还是空的"
+                        },
+                        showActions = view == 0 && query.isBlank(),
+                        onUpload = { pickFiles.launch(arrayOf("*/*")) },
+                        onNewFolder = { newFolder = true },
                     )
 
                     else -> LazyColumn(Modifier.fillMaxSize()) {
@@ -265,6 +311,7 @@ fun HomeScreen(
                                     when {
                                         item.isFolder -> {
                                             query = ""
+                                            view = 0
                                             parentId = item.id
                                         }
                                         item.isImage || item.isText -> onOpenPreview(item)
@@ -282,15 +329,6 @@ fun HomeScreen(
         }
     }
 
-    if (moreMenu) {
-        MoreSheet(
-            onDismiss = { moreMenu = false },
-            onTrash = { moreMenu = false; onOpenTrash() },
-            onShares = { moreMenu = false; onOpenShares() },
-            onSettings = { moreMenu = false; onOpenSettings() },
-        )
-    }
-
     sheetItem?.let { item ->
         ItemSheet(
             item = item,
@@ -301,7 +339,9 @@ fun HomeScreen(
             onShare = { sheetItem = null; sharing = item },
             onDownload = {
                 sheetItem = null
-                scope.launch { downloadToLocal(ctx, item) }
+                // 走下载队列，进度能在「传输 → 下载」里看到
+                Downloads.enqueue(ctx, item.id, item.name, item.size)
+                Toaster.show("已加入下载，进度看「传输」")
             },
             onStar = {
                 sheetItem = null
@@ -675,18 +715,68 @@ private fun ButtonSecondary(
 
 /** 快捷入口胶囊：和分组标题同行的那种小入口，圆角 14、主色 10% 底 */
 @Composable
-private fun QuickChip(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun QuickChip(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean = false,
+    onClick: () -> Unit,
+) {
     val color = MiuixTheme.colorScheme
     Row(
         Modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(color.onSurface.copy(alpha = 0.06f))
+            .background(if (selected) color.primary.copy(alpha = 0.16f) else color.onSurface.copy(alpha = 0.06f))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = color.primary, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text(text, style = MiuixTheme.textStyles.footnote1, color = color.onSurface.copy(alpha = 0.8f))
+        Text(
+            text,
+            style = MiuixTheme.textStyles.footnote1,
+            color = if (selected) color.primary else color.onSurface.copy(alpha = 0.8f),
+        )
+    }
+}
+
+/** 空状态：直接给两个真能点的动作，不只放一句话 */
+@Composable
+private fun EmptyHome(
+    text: String,
+    showActions: Boolean,
+    onUpload: () -> Unit,
+    onNewFolder: () -> Unit,
+) {
+    val color = MiuixTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text,
+            style = MiuixTheme.textStyles.body2,
+            color = color.onSurface.copy(alpha = 0.5f),
+        )
+        if (showActions) {
+            Spacer(Modifier.height(18.dp))
+            Button(onClick = onUpload, modifier = Modifier.fillMaxWidth()) {
+                Text("上传文件")
+            }
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = onNewFolder,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(color = color.onSurface.copy(alpha = 0.08f)),
+            ) {
+                Text("新建文件夹", color = color.onSurface)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "传上来的文件会按账号分开存，换手机登录还在",
+                style = MiuixTheme.textStyles.footnote1,
+                color = color.onSurface.copy(alpha = 0.35f),
+            )
+        }
     }
 }

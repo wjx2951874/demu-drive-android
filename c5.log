@@ -1,0 +1,37 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+
+> Task :app:compileDebugKotlin
+e: file:///home/user/Doubao/chats/38463006947554050/demu-drive-android/app/src/main/kotlin/com/handemu/drive/ui/HomeScreen.kt:54:36 Conflicting import: imported name 'ButtonDefaults' is ambiguous.
+e: file:///home/user/Doubao/chats/38463006947554050/demu-drive-android/app/src/main/kotlin/com/handemu/drive/ui/HomeScreen.kt:57:36 Conflicting import: imported name 'ButtonDefaults' is ambiguous.
+
+> Task :app:compileDebugKotlin FAILED
+
+[Incubating] Problems report is available at: file:///home/user/Doubao/chats/38463006947554050/demu-drive-android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: CONFLICTING_IMPORT
+       Kotlin compiler error
+         Conflicting import: imported name 'ButtonDefaults' is ambiguous.
+         Location: /home/user/Doubao/chats/38463006947554050/demu-drive-android/app/src/main/kotlin/com/handemu/drive/ui/HomeScreen.kt line 54
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 55s
+7 actionable tasks: 1 executed, 6 up-to-date

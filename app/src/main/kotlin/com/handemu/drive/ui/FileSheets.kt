@@ -332,6 +332,7 @@ private fun ChoiceRow(label: String, options: List<Pair<String, Int>>, selected:
 /** 顶栏「更多」：回收站 / 分享管理 / 个人中心 / 设置 */
 @Composable
 fun MoreSheet(
+    show: Boolean,
     onDismiss: () -> Unit,
     onTrash: () -> Unit,
     onShares: () -> Unit,
@@ -339,7 +340,7 @@ fun MoreSheet(
 ) {
     // 和 stamp 课程表一样的右上角气泡菜单：点「⋮」就地弹出，不再居中弹大框
     OverlayListPopup(
-        show = true,
+        show = show,
         alignment = PopupPositionProvider.Align.End,
         onDismissRequest = onDismiss,
         enableWindowDim = false,

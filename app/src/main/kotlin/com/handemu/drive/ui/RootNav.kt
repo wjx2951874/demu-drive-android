@@ -49,6 +49,7 @@ sealed interface Detail {
     data object Recent : Detail
     data object Starred : Detail
     data object Trash : Detail
+    data object Account : Detail
     data object Settings : Detail
     data object Guide : Detail
     data object Shares : Detail
@@ -128,6 +129,20 @@ private fun MainShell() {
     // 二级页系统返回：先落回 Tab，不直接退出 App
     BackHandler(enabled = detail != null) { detail = null }
 
+    // 切到后台就把二级页收掉：下次打开一定是文件页，不会停在上次的设置页
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                detail = null
+                backTo = null
+                tab = 0
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
+
     AppShell(
         barMode = barMode,
         selected = tab,
@@ -194,6 +209,18 @@ private fun MainShell() {
                 },
             )
 
+            Detail.Account -> AccountScreen(
+                onBack = {
+                    detail = backTo
+                    backTo = null
+                },
+                onLoggedOut = {
+                    detail = null
+                    tab = 0
+                    AppState.loggedIn = false
+                },
+            )
+
             Detail.Trash -> TrashScreen(onBack = {
                 detail = backTo
                 backTo = null
@@ -214,8 +241,16 @@ private fun MainShell() {
                 1 -> TransferScreen()
 
                 else -> MeScreen(
+                    onOpenAccount = { openDetail(Detail.Account) },
                     onOpenSettings = { openDetail(Detail.Settings) },
-                    onLoggedOut = { AppState.loggedIn = false },
+                    onOpenTrash = { openDetail(Detail.Trash) },
+                    onOpenShares = { openDetail(Detail.Shares) },
+                    onOpenGuide = { openDetail(Detail.Guide) },
+                    onLoggedOut = {
+                        AppState.loggedIn = false
+                        detail = null
+                        tab = 0
+                    },
                 )
             }
         }

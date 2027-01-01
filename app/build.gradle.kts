@@ -29,8 +29,8 @@ android {
         applicationId = "com.handemu.drive"
         minSdk = 33
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
     }
 
     signingConfigs {
@@ -86,6 +86,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
 
     // Miuix —— HyperOS 设计规范组件库
+    // 共享账户中心（和 stamp 课程表、DemuConnect 同一个库）
+    implementation("com.github.wjx2951874:demu-account-ui:v1.0.1")
     implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc02")
     implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc02")
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc02")
