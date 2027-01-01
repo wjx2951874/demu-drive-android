@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.handemu.drive.core.Backup
+import com.handemu.drive.core.CrashLog
 import com.handemu.drive.core.Store
 import com.handemu.drive.core.Thumbs
 import com.handemu.drive.core.Uploads
@@ -247,9 +248,23 @@ fun SettingsScreen(
                     )
                     ArrowPreference(
                         title = "关于",
-                        summary = "Demu 微盘 1.0.0 · 和服务端共用一份空间",
+                        summary = "Demu 微盘 1.1.1 · 和服务端共用一份空间",
                         onClick = {
-                            Toaster.show("Demu 微盘 Android 1.0.0")
+                            Toaster.show("Demu 微盘 Android 1.1.1")
+                        },
+                    )
+                    ArrowPreference(
+                        title = "上次崩溃日志",
+                        summary = CrashLog.last(ctx)?.let { "有记录，点一下复制路径发给我" } ?: "没有崩溃记录",
+                        onClick = {
+                            val text = CrashLog.last(ctx)
+                            if (text == null) {
+                                Toaster.show("没有崩溃记录")
+                            } else {
+                                val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                                cm?.setPrimaryClip(android.content.ClipData.newPlainText("crash", text))
+                                Toaster.show("崩溃日志已复制，直接发给我就行")
+                            }
                         },
                     )
                 }

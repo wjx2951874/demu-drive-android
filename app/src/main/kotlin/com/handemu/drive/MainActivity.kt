@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import com.handemu.drive.core.CrashLog
 import com.handemu.drive.core.Store
 import com.handemu.drive.core.Thumbs
 import com.handemu.drive.ui.RootNav
@@ -22,6 +23,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        CrashLog.install(this)
         Store.init(this)
         Thumbs.init(this)
         setContent { AppRoot() }

@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import top.yukonga.miuix.kmp.glass.glassDialogSurface
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.ui.graphics.Color
@@ -334,14 +333,15 @@ fun MoreSheet(
     onShares: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    // 「⋮ 点了没反应」的正解：不再用锚定下拉（宿主 Box 只有按钮大小，弹层被裁成一个点），
-    // 换官方 OverlayDialog + glassDialogSurface，画在根 Scaffold 覆盖层上，遮罩走主题 windowDimming。
+    // 舞台只在不显示时完全不参与组合：OverlayDialog(show=false) 也会建一次宿主，
+    // 没有根 Scaffold 的页面会在启动时就崩，所以先提前返回。
+    if (!show) return
+    // 「⋮ 点了没反应」的正解：不用锚定下拉（宿主 Box 只有按钮大小，弹层会被裁成一个点），
+    // 换官方 OverlayDialog 走全局覆盖层；这里不传 glass 表面，避免采样到正在录制的页面。
     OverlayDialog(
-        show = show,
+        show = true,
         onDismissRequest = onDismiss,
         title = "更多",
-        surface = glassDialogSurface(backdrop = LocalGlassBackdrop.current),
-        renderInRootScaffold = true,
     ) {
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             MenuRow(MiuixIcons.Delete, "回收站", "留 10 天") { onTrash() }

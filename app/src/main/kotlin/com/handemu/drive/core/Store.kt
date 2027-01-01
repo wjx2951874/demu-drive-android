@@ -7,10 +7,24 @@ import android.content.SharedPreferences
 object Store {
     private lateinit var sp: SharedPreferences
 
+    /** 柔和玻璃（官方胶囊），四态里的默认值 */
+    const val BAR_MODE_GLASS = 0
+
     fun init(ctx: Context) {
         if (::sp.isInitialized) return
         sp = ctx.applicationContext.getSharedPreferences("demu_drive", Context.MODE_PRIVATE)
         Api.token = sp.getString("token", null)
+        migrateBarMode()
+    }
+
+    /**
+     * 1.1.0 把底栏从三态改成四态（旧 1=悬浮、2=默认；新 1=液态玻璃、2=悬浮）。
+     * 旧值直接沿用会打开旧版没验证过的自写胶囊，升级后首次启动统一落回柔光玻璃，
+     * 想要别的样式去设置里重新选。
+     */
+    private fun migrateBarMode() {
+        if (sp.getInt("bar_mode_scheme", 0) >= 2) return
+        sp.edit().putInt("bar_mode", BAR_MODE_GLASS).putInt("bar_mode_scheme", 2).apply()
     }
 
     var token: String?
@@ -59,10 +73,13 @@ object Store {
         get() = sp.getLong("backup_since", 0L)
         set(v) = sp.edit().putLong("backup_since", v).apply()
 
-    /** 底栏外观：0 柔光玻璃 / 1 悬浮 / 2 默认（跟 stamp 课程表、DemuConnect 同一套三态） */
+    /**
+     * 底栏外观（四态）：0 柔光玻璃 / 1 液态玻璃 / 2 悬浮 / 3 默认。
+     * 写入侧白名单必须覆盖全部四个值；越界值一律落回柔光玻璃，避免拿未知值去分流。
+     */
     var barMode: Int
-        get() = sp.getInt("bar_mode", 0)
-        set(v) = sp.edit().putInt("bar_mode", v).apply()
+        get() = sp.getInt("bar_mode", BAR_MODE_GLASS).takeIf { it in 0..3 } ?: BAR_MODE_GLASS
+        set(v) = sp.edit().putInt("bar_mode", if (v in 0..3) v else BAR_MODE_GLASS).apply()
 
     /** 上次停留的文件夹，下次打开 App 直接回到这里 */
     var lastFolder: String

@@ -5,11 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.handemu.drive.ui.LocalGlassBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -50,10 +48,7 @@ fun AppShell(
                 // 避免部分机型在重新 attach 时直接闪退。
                 .then(if (glassAvailable()) Modifier.layerBackdrop(glassBackdrop) else Modifier),
         ) {
-            // 玻璃采样源同时给到页面：返回键、弹窗玻璃都读这个 local
-            CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
-                content()
-            }
+            content()
         }
         if (showBar) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
