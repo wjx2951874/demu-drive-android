@@ -29,7 +29,6 @@ class UploadJob(
     var sent by mutableStateOf(0L)
     var size by mutableStateOf(knownSize)
     var message by mutableStateOf("")
-    var fromBackup by mutableStateOf(false)
 
     val progress: Float
         get() = if (size <= 0) 0f else (sent.toFloat() / size).coerceIn(0f, 1f)
@@ -61,12 +60,11 @@ object Uploads {
         }
     }
 
-    fun enqueue(ctx: Context, uris: List<Uri>, parentId: String?, fromBackup: Boolean = false) {
+    fun enqueue(ctx: Context, uris: List<Uri>, parentId: String?) {
         for (u in uris) {
             val name = queryName(ctx, u)
             val size = querySize(ctx, u)
             val job = UploadJob(uri = u, parentId = parentId, displayName = name, knownSize = size)
-            job.fromBackup = fromBackup
             jobs.add(job)
         }
         pump(ctx)

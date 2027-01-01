@@ -61,23 +61,6 @@ object Store {
         get() = sp.getString("avatar", "") ?: ""
         set(v) = sp.edit().putString("avatar", v).apply()
 
-    // ---- 相册备份 ----
-    var backupEnabled: Boolean
-        get() = sp.getBoolean("backup_enabled", false)
-        set(v) = sp.edit().putBoolean("backup_enabled", v).apply()
-
-    var backupWifiOnly: Boolean
-        get() = sp.getBoolean("backup_wifi_only", true)
-        set(v) = sp.edit().putBoolean("backup_wifi_only", v).apply()
-
-    var backupFolderId: String
-        get() = sp.getString("backup_folder", "") ?: ""
-        set(v) = sp.edit().putString("backup_folder", v).apply()
-
-    var backupSince: Long
-        get() = sp.getLong("backup_since", 0L)
-        set(v) = sp.edit().putLong("backup_since", v).apply()
-
     /**
      * 底栏外观（四态）：0 柔光玻璃 / 1 液态玻璃 / 2 悬浮 / 3 默认。
      * 写入侧白名单必须覆盖全部四个值；越界值一律落回柔光玻璃，避免拿未知值去分流。
@@ -97,8 +80,6 @@ object Store {
         nickname = ""
         email = ""
         avatar = ""
-        backupFolderId = ""
-        backupSince = 0
         lastFolder = ""
     }
 

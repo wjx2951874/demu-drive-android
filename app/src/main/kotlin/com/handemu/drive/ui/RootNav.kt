@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.handemu.drive.core.AppState
-import com.handemu.drive.core.Backup
 import com.handemu.drive.core.DriveItem
 import com.handemu.drive.core.Repo
 import com.handemu.drive.core.Store
@@ -80,15 +79,7 @@ fun RootNav() {
         when (route) {
             Route.Boot -> BootScreen(
                 onNeedLogin = { route = Route.Login },
-                onReady = {
-                    route = Route.Main
-                    // 开启相册备份时，进来顺手跑一次增量（不拦截用户操作）
-                    if (Store.backupEnabled && Backup.hasPermission(ctx) && (!Store.backupWifiOnly || isWifi(ctx))) {
-                        scope.launch {
-                            runCatching { Backup.enqueue(ctx, backupDays()) }
-                        }
-                    }
-                },
+                onReady = { route = Route.Main },
                 onNeedOnboarding = { route = Route.Onboarding },
             )
 
@@ -256,8 +247,6 @@ private fun MainShell() {
         }
     }
 }
-
-fun backupDays(): Int = 30
 
 @Composable
 private fun BootScreen(

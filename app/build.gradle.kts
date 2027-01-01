@@ -29,8 +29,8 @@ android {
         applicationId = "com.handemu.drive"
         minSdk = 33
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.1.3"
+        versionCode = 10
+        versionName = "1.1.4"
     }
 
     signingConfigs {

@@ -1,11 +1,7 @@
 package com.handemu.drive.ui
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -35,7 +31,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.handemu.drive.core.Backup
 import com.handemu.drive.core.AppState
 import com.handemu.drive.core.CrashLog
 import com.handemu.drive.ui.glass.LocalLiquidBackdrop
@@ -71,49 +66,7 @@ fun SettingsScreen(
     // 玻璃下拉要采样整页内容：AppShell 已经把录制层挂在这个 local 上
     val backdrop = LocalLiquidBackdrop.current
 
-    var backupOn by remember { mutableStateOf(Store.backupEnabled) }
-    var wifiOnly by remember { mutableStateOf(Store.backupWifiOnly) }
     var cacheSize by remember { mutableStateOf(Thumbs.cacheBytes()) }
-    var running by remember { mutableStateOf(false) }
-
-    fun startBackup() {
-        scope.launch {
-            try {
-                running = true
-                val p = Backup.plan(ctx, 30)
-                if (p.photos.isEmpty()) {
-                    Toaster.show("最近 30 天没有新照片")
-                    return@launch
-                }
-                if (p.tooBig) {
-                    Toaster.show(
-                        "这些照片共 ${bytesText(p.totalBytes)}，盘里只剩 ${bytesText(p.freeBytes)}，先清点空间再备份"
-                    )
-                    return@launch
-                }
-                val n = Backup.enqueue(ctx, 30)
-                Toaster.show(if (n == 0) "都已经备份过了" else "已加入上传队列 $n 张")
-            } catch (e: Exception) {
-                Toaster.show(errorText(e))
-            } finally {
-                running = false
-            }
-        }
-    }
-
-    val permLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            Store.backupEnabled = true
-            backupOn = true
-            startBackup()
-        } else {
-            Store.backupEnabled = false
-            backupOn = false
-            Toaster.show("没给相册权限，自动备份开不了")
-        }
-    }
 
     BackHandler(enabled = true) { onBack() }
 
@@ -136,53 +89,6 @@ fun SettingsScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            Spacer(Modifier.height(6.dp))
-            SectionTitle("相册备份")
-            Card(Modifier.fillMaxWidth()) {
-                Column {
-                    SwitchPreference(
-                        checked = backupOn,
-                        onCheckedChange = { on ->
-                            if (on) {
-                                if (!Backup.hasPermission(ctx)) {
-                                    permLauncher.launch(Backup.permissionName())
-                                } else {
-                                    Store.backupEnabled = true
-                                    backupOn = true
-                                    startBackup()
-                                }
-                            } else {
-                                Store.backupEnabled = false
-                                backupOn = false
-                            }
-                        },
-                        title = "自动备份相册",
-                        summary = "每次打开 App 把最近 30 天的新照片传到「相册备份」文件夹，已传过的跳过",
-                    )
-                    SwitchPreference(
-                        checked = wifiOnly,
-                        onCheckedChange = {
-                            wifiOnly = it
-                            Store.backupWifiOnly = it
-                        },
-                        title = "只在 Wi-Fi 下备份",
-                        summary = "用流量时不自动传，省流量",
-                    )
-                    ArrowPreference(
-                        title = if (running) "正在排队…" else "立即备份一次",
-                        summary = "只传最近 30 天里的新照片",
-                        onClick = {
-                            if (running) return@ArrowPreference
-                            if (!Backup.hasPermission(ctx)) {
-                                permLauncher.launch(Backup.permissionName())
-                            } else {
-                                startBackup()
-                            }
-                        },
-                    )
-                }
-            }
-
             Spacer(Modifier.height(14.dp))
             SectionTitle("文件")
             Card(Modifier.fillMaxWidth()) {
@@ -263,9 +169,9 @@ fun SettingsScreen(
                     )
                     ArrowPreference(
                         title = "关于",
-                        summary = "Demu 微盘 1.1.3 · 和服务端共用一份空间",
+                        summary = "Demu 微盘 1.1.4 · 和服务端共用一份空间",
                         onClick = {
-                            Toaster.show("Demu 微盘 Android 1.1.3")
+                            Toaster.show("Demu 微盘 Android 1.1.4")
                         },
                     )
                     ArrowPreference(
@@ -308,14 +214,6 @@ private fun barModeSummary(mode: Int): String = when (mode) {
     2 -> "胶囊浮在上面只做模糊，不折射，老机型更稳"
     else -> "贴底的一条普通导航，最省电"
 }
-
-fun isWifi(ctx: Context): Boolean {
-    val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val n = cm.activeNetwork ?: return false
-    val cap = cm.getNetworkCapabilities(n) ?: return false
-    return cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-}
-
 
 /** 单选一行：左边两行字，右边一颗实心/空心圆点 */
 @Composable
