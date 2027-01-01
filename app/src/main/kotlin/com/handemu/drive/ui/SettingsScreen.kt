@@ -90,6 +90,34 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(14.dp))
+            // 外观 / 底栏形态直接摆在最外层第一块，不再塞进"外观"分组或二级页：
+            // 都是玻璃下拉（和 HyperFlow 的设置页、KernelSU 一样点开弹列表勾选），
+            // 换完立刻生效，不重建页面。
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    GlassDropdownPreference(
+                        title = "界面外观",
+                        summary = THEME_MODE_LABELS[AppState.themeMode.coerceIn(0, 2)],
+                        items = THEME_MODE_LABELS,
+                        selectedIndex = AppState.themeMode.coerceIn(0, 2),
+                        backdrop = backdrop ?: rememberLayerBackdrop(),
+                        onSelectedIndexChange = { i ->
+                            AppState.themeMode = i
+                            Store.themeMode = i
+                        },
+                    )
+                    GlassDropdownPreference(
+                        title = "底栏形态",
+                        summary = barModeSummary(barMode),
+                        items = BAR_MODE_LABELS,
+                        selectedIndex = barMode.coerceIn(0, BAR_MODE_LABELS.lastIndex),
+                        backdrop = backdrop ?: rememberLayerBackdrop(),
+                        onSelectedIndexChange = { i -> onBarMode(i) },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
             SectionTitle("文件")
             Card(Modifier.fillMaxWidth()) {
                 Column {
@@ -131,34 +159,6 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(14.dp))
-            SectionTitle("外观")
-            Card(Modifier.fillMaxWidth()) {
-                Column {
-                    // 和 HyperFlow / KernelSU 一样：外观类多选一用官方玻璃下拉（点开弹列表勾选），
-                    // 不再自绘一排圆点 —— 那种既不像系统设置，也看不出当前是哪一项。
-                    GlassDropdownPreference(
-                        title = "界面外观",
-                        summary = THEME_MODE_LABELS[AppState.themeMode.coerceIn(0, 2)],
-                        items = THEME_MODE_LABELS,
-                        selectedIndex = AppState.themeMode.coerceIn(0, 2),
-                        backdrop = backdrop ?: rememberLayerBackdrop(),
-                        onSelectedIndexChange = { i ->
-                            AppState.themeMode = i
-                            Store.themeMode = i
-                        },
-                    )
-                    GlassDropdownPreference(
-                        title = "底栏形态",
-                        summary = barModeSummary(barMode),
-                        items = BAR_MODE_LABELS,
-                        selectedIndex = barMode.coerceIn(0, BAR_MODE_LABELS.lastIndex),
-                        backdrop = backdrop ?: rememberLayerBackdrop(),
-                        onSelectedIndexChange = { i -> onBarMode(i) },
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
             SectionTitle("帮助")
             Card(Modifier.fillMaxWidth()) {
                 Column {
@@ -169,9 +169,9 @@ fun SettingsScreen(
                     )
                     ArrowPreference(
                         title = "关于",
-                        summary = "Demu 微盘 1.1.4 · 和服务端共用一份空间",
+                        summary = "Demu 微盘 1.1.5 · 和服务端共用一份空间",
                         onClick = {
-                            Toaster.show("Demu 微盘 Android 1.1.4")
+                            Toaster.show("Demu 微盘 Android 1.1.5")
                         },
                     )
                     ArrowPreference(

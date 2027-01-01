@@ -6,6 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -302,6 +304,16 @@ fun HomeScreen(
                     )
 
                     else -> LazyColumn(Modifier.fillMaxSize()) {
+                        if (view == 0 && query.isBlank()) {
+                            item {
+                                Text(
+                                    "长按文件：重命名、移动、分享、下载、星标、删除",
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = color.onSurface.copy(alpha = 0.4f),
+                                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp),
+                                )
+                            }
+                        }
                         items(items, key = { it.id }) { item ->
                             FileRow(
                                 item = item,
@@ -543,6 +555,7 @@ private fun EmptyBlock(text: String) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FileRow(item: DriveItem, onClick: () -> Unit, onLongClick: () -> Unit) {
     val color = MiuixTheme.colorScheme
@@ -551,7 +564,9 @@ fun FileRow(item: DriveItem, onClick: () -> Unit, onLongClick: () -> Unit) {
         colors = CardDefaults.defaultColors(color = color.surfaceContainer),
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(44.dp)) {
@@ -599,14 +614,6 @@ fun FileRow(item: DriveItem, onClick: () -> Unit, onLongClick: () -> Unit) {
                     if (item.isFolder) "文件夹" else "${bytesText(item.size)} · ${timeText(item.updatedAt)}",
                     style = MiuixTheme.textStyles.footnote1,
                     color = color.onSurface.copy(alpha = 0.5f),
-                )
-            }
-            IconButton(onClick = onLongClick) {
-                Icon(
-                    MiuixIcons.More,
-                    contentDescription = "更多",
-                    tint = color.onSurface.copy(alpha = 0.5f),
-                    modifier = Modifier.size(20.dp),
                 )
             }
         }
