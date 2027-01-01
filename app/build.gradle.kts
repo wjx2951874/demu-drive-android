@@ -29,8 +29,8 @@ android {
         applicationId = "com.handemu.drive"
         minSdk = 33
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
     }
 
     signingConfigs {
@@ -90,6 +90,7 @@ dependencies {
     implementation("com.github.wjx2951874:demu-account-ui:v1.0.1")
     implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc02")
     implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc02")
+    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc02")
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc02")
     implementation("top.yukonga.miuix.kmp:miuix-icons-android:0.9.5-rc02")
     implementation("top.yukonga.miuix.kmp:miuix-material-android:0.9.5-rc02")
