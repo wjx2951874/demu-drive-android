@@ -221,14 +221,17 @@ fun SettingsScreen(
             SectionTitle("外观")
             Card(Modifier.fillMaxWidth()) {
                 Column {
-                    RadioLine("柔光玻璃底栏", "和 DemuConnect、stamp 课程表同一套，胶囊里透出下面的内容", barMode == 0) {
+                    RadioLine("柔光玻璃底栏", "官方组件，胶囊里透出下面的内容，两边留白不贴边", barMode == 0) {
                         onBarMode(0)
                     }
-                    RadioLine("悬浮底栏", "胶囊浮在上面但不做折射，省电、老机型更稳", barMode == 1) {
+                    RadioLine("液态玻璃底栏", "折射 + 色散 + 高光，观感最重，也最费电", barMode == 1) {
                         onBarMode(1)
                     }
-                    RadioLine("默认底栏", "贴底的一条普通导航，最省事", barMode == 2) {
+                    RadioLine("悬浮底栏", "浮在上面只做模糊，不折射，老机型更稳", barMode == 2) {
                         onBarMode(2)
+                    }
+                    RadioLine("默认底栏", "贴底的一条普通导航，最省电", barMode == 3) {
+                        onBarMode(3)
                     }
                 }
             }

@@ -2,7 +2,6 @@ name: build
 
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -29,13 +28,26 @@ jobs:
           yes | "$SDKMAN/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" "platform-tools" > /dev/null 2>&1 || true
           ls "$ANDROID_HOME/platforms" || true
 
-      - name: Build debug
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Prepare signing
+        run: |
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/demu-drive.jks"
+          echo "DEMUDRIVE_KEYSTORE=$RUNNER_TEMP/demu-drive.jks" >> "$GITHUB_ENV"
+          echo "DEMUDRIVE_STORE_PASS=${{ secrets.KEYSTORE_PASS }}" >> "$GITHUB_ENV"
+          echo "DEMUDRIVE_KEY_PASS=${{ secrets.KEYSTORE_PASS }}" >> "$GITHUB_ENV"
+          echo "DEMUDRIVE_KEY_ALIAS=demudrive" >> "$GITHUB_ENV"
 
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+      - name: Build release
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Rename apk with version
+        run: |
+          VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | head -1)
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk "out/demu-drive-${VER}.apk"
+          md5sum out/*.apk
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: apk-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: demu-drive-apk
+          path: out/*.apk
           if-no-files-found: error
-          retention-days: 30

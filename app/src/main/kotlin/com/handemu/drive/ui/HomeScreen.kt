@@ -199,18 +199,16 @@ fun HomeScreen(
                     }) {
                         Icon(MiuixIcons.Search, contentDescription = "搜索")
                     }
-                    Box {
-                        IconButton(onClick = { moreMenu = true }) {
-                            Icon(MiuixIcons.More, contentDescription = "更多")
-                        }
-                        MoreSheet(
-                            show = moreMenu,
-                            onDismiss = { moreMenu = false },
-                            onTrash = { moreMenu = false; onOpenTrash() },
-                            onShares = { moreMenu = false; onOpenShares() },
-                            onSettings = { moreMenu = false; onOpenSettings() },
-                        )
+                    IconButton(onClick = { moreMenu = true }) {
+                        Icon(MiuixIcons.More, contentDescription = "更多")
                     }
+                    MoreSheet(
+                        show = moreMenu,
+                        onDismiss = { moreMenu = false },
+                        onTrash = { moreMenu = false; onOpenTrash() },
+                        onShares = { moreMenu = false; onOpenShares() },
+                        onSettings = { moreMenu = false; onOpenSettings() },
+                    )
                 },
             )
         },

@@ -5,16 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.handemu.drive.ui.LocalGlassBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-const val BAR_GLASS = 0
-const val BAR_FLOATING = 1
-const val BAR_DEFAULT = 2
 
 
 private fun glassAvailable(): Boolean = Build.VERSION.SDK_INT >= 33
@@ -36,7 +35,7 @@ fun AppShell(
     content: @Composable () -> Unit,
 ) {
     val surface = MiuixTheme.colorScheme.surface
-    val glass = glassAvailable() && barMode == BAR_GLASS
+    val glass = glassAvailable() && barMode != BAR_DEFAULT
     val glassBackdrop = rememberLayerBackdrop {
         drawRect(surface)
         drawContent()
@@ -51,7 +50,10 @@ fun AppShell(
                 // 避免部分机型在重新 attach 时直接闪退。
                 .then(if (glassAvailable()) Modifier.layerBackdrop(glassBackdrop) else Modifier),
         ) {
-            content()
+            // 玻璃采样源同时给到页面：返回键、弹窗玻璃都读这个 local
+            CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+                content()
+            }
         }
         if (showBar) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -59,9 +61,8 @@ fun AppShell(
                     selectedTabIndex = selected,
                     onTabSelected = onSelect,
                     items = tabs.map { it.second to it.first },
-                    floatEnabled = barMode != BAR_DEFAULT,
-                    glassEnabled = glass,
-                    backdrop = if (glass) glassBackdrop else null,
+                    mode = barMode,
+                    backdrop = glassBackdrop,
                 )
             }
         }

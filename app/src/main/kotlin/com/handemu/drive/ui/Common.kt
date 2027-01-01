@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,8 @@ import com.handemu.drive.core.DriveItem
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -39,10 +42,25 @@ import top.yukonga.miuix.kmp.icon.extended.Notes
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/** 顶栏玻璃素材的采样源：AppShell 把页面录制层交给它，返回键/弹窗都从这里取 */
+val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+
+/** 返回键统一收口：有玻璃采样源就用玻璃圆钮，没有就退回普通图标按钮 */
 @Composable
 fun MiuixBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClick, modifier = modifier) {
-        Icon(imageVector = MiuixIcons.Back, contentDescription = "返回")
+    val backdrop = LocalGlassBackdrop.current
+    if (backdrop != null) {
+        GlassIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            backdrop = backdrop,
+        ) {
+            Icon(imageVector = MiuixIcons.Back, contentDescription = "返回")
+        }
+    } else {
+        IconButton(onClick = onClick, modifier = modifier) {
+            Icon(imageVector = MiuixIcons.Back, contentDescription = "返回")
+        }
     }
 }
 
