@@ -50,6 +50,8 @@ import com.handemu.drive.core.UploadState
 import com.handemu.drive.core.Downloads
 import com.handemu.drive.core.Uploads
 import com.handemu.drive.core.bytesText
+import com.handemu.drive.core.etaText
+import com.handemu.drive.core.rateText
 import com.handemu.drive.core.timeText
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
@@ -87,6 +89,7 @@ fun HomeScreen(
     onOpenShares: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPreview: (DriveItem) -> Unit,
+    onGoTransfer: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -271,7 +274,7 @@ fun HomeScreen(
                 }
             }
 
-            UploadBanner()
+            UploadBanner(onOpenTransfer = onGoTransfer)
 
             if (err.isNotBlank()) {
                 Text(
@@ -505,17 +508,26 @@ private fun SpaceBar(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun UploadBanner() {
+private fun UploadBanner(onOpenTransfer: () -> Unit) {
     if (Uploads.activeCount() == 0 && Uploads.failedCount() == 0) return
     val color = MiuixTheme.colorScheme
     Card(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { onOpenTransfer() },
         colors = CardDefaults.defaultColors(color = color.surfaceContainer),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
             Text(Uploads.label(), style = MiuixTheme.textStyles.footnote1)
             val running = Uploads.jobs.firstOrNull { it.state == UploadState.RUNNING }
             if (running != null) {
+                Spacer(Modifier.height(4.dp))
+                // 速度和剩余时间都摆在这儿，不用再切页才知道传得多快
+                val eta = etaText(running.remaining, running.speed)
+                Text(
+                    "${bytesText(running.sent)} / ${bytesText(running.size)} · ${rateText(running.speed)}" +
+                        if (eta.isBlank()) "" else " · $eta",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = color.onSurface.copy(alpha = 0.55f),
+                )
                 Spacer(Modifier.height(6.dp))
                 Box(
                     Modifier.fillMaxWidth().height(4.dp)

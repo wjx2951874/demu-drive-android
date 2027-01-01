@@ -29,9 +29,47 @@ class UploadJob(
     var sent by mutableStateOf(0L)
     var size by mutableStateOf(knownSize)
     var message by mutableStateOf("")
+    var speed by mutableStateOf(0L)
+
+    private var lastTs = 0L
+    private var lastAmount = 0L
 
     val progress: Float
         get() = if (size <= 0) 0f else (sent.toFloat() / size).coerceIn(0f, 1f)
+
+    /** 剩多少还没传，速度未知时返回 0 */
+    val remaining: Long
+        get() = (size - sent).coerceAtLeast(0)
+
+    /** 进度推进顺带算速率：约 0.4 秒采一次样，太快数字会乱跳 */
+    fun markSent(n: Long) {
+        sent = n
+        val now = System.currentTimeMillis()
+        if (lastTs == 0L) {
+            lastTs = now
+            lastAmount = n
+            return
+        }
+        val dt = now - lastTs
+        if (dt >= 400) {
+            speed = (((n - lastAmount) * 1000) / dt).coerceAtLeast(0)
+            lastTs = now
+            lastAmount = n
+        }
+    }
+
+    /** 开始/重试时清零，别让上一轮的速度和基数值串到这一轮 */
+    fun resetProgress() {
+        sent = 0
+        speed = 0
+        lastTs = 0
+        lastAmount = 0
+    }
+
+    fun finish() {
+        sent = size
+        speed = 0
+    }
 }
 
 /**
@@ -73,7 +111,7 @@ object Uploads {
     fun retry(ctx: Context, job: UploadJob) {
         if (job.state != UploadState.FAILED) return
         job.state = UploadState.QUEUED
-        job.sent = 0
+        job.resetProgress()
         job.message = ""
         pump(ctx)
     }
@@ -110,7 +148,7 @@ object Uploads {
 
     private suspend fun uploadOne(ctx: Context, job: UploadJob) = withContext(Dispatchers.IO) {
         job.state = UploadState.RUNNING
-        job.sent = 0
+        job.resetProgress()
         val cr = ctx.contentResolver
         val mime = cr.getType(job.uri) ?: "application/octet-stream"
         val name = job.displayName.ifBlank { "未命名文件" }
@@ -129,7 +167,7 @@ object Uploads {
         val init = Api.post("/api/files/init", initBody)
 
         if (init.optBoolean("done")) {
-            job.sent = size
+            job.finish()
             job.state = UploadState.DONE
             job.message = if (init.optBoolean("instant")) "盘里已有同样的文件，秒传完成" else "已完成"
             return@withContext
@@ -142,7 +180,7 @@ object Uploads {
             val code = Api.putStream(putUrl, size, mime) { out ->
                 cr.openInputStream(job.uri)?.use { input ->
                     copyWithProgress(input, out) { n ->
-                        job.sent = n
+                        job.markSent(n)
                     }
                 } ?: throw IllegalStateException("读不到这个文件")
             }
@@ -151,7 +189,7 @@ object Uploads {
                 .put("key", key).put("name", name).put("size", size).put("mime", mime).put("sha256", sha)
             if (job.parentId != null) body.put("parentId", job.parentId)
             Api.post("/api/files/commit", body)
-            job.sent = size
+            job.finish()
             job.state = UploadState.DONE
             job.message = "已完成"
             return@withContext
@@ -181,12 +219,12 @@ object Uploads {
                 )
                 if (!resp.optBoolean("ok", true)) throw IllegalStateException("第 ${i + 1} 片没传上去")
                 total += filled
-                job.sent = total
+                job.markSent(total)
             }
         } ?: throw IllegalStateException("读不到这个文件")
 
         Api.post("/api/files/complete", JSONObject().put("uploadId", uploadId))
-        job.sent = size
+        job.finish()
         job.state = UploadState.DONE
         job.message = "已完成"
     }

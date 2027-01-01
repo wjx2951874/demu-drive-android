@@ -84,6 +84,28 @@ fun bytesText(n: Long): String {
     return String.format("%.2f GB", mb / 1024.0)
 }
 
+/** 速率：3.2 MB/s 这种写法，B/s 时保留整数 */
+fun rateText(bps: Long): String {
+    if (bps <= 0) return "— /s"
+    if (bps < 1024) return "$bps B/s"
+    val kb = bps / 1024.0
+    if (kb < 1024) return String.format("%.0f KB/s", kb)
+    val mb = kb / 1024.0
+    return String.format("%.1f MB/s", mb)
+}
+
+/** 剩余时间：按当前速度粗估，说不出就不说 */
+fun etaText(remaining: Long, bps: Long): String {
+    if (bps <= 0 || remaining <= 0) return ""
+    val sec = remaining / bps
+    return when {
+        sec < 1 -> "马上好"
+        sec < 60 -> "还剩 ${sec} 秒"
+        sec < 3600 -> "还剩 ${sec / 60} 分 ${sec % 60} 秒"
+        else -> "还剩 ${sec / 3600} 小时 ${(sec % 3600) / 60} 分"
+    }
+}
+
 fun timeText(ts: Long): String {
     if (ts <= 0) return ""
     val d = java.util.Date(ts)

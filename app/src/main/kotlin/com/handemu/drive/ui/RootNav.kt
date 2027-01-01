@@ -227,6 +227,7 @@ private fun MainShell() {
                     onOpenShares = { openDetail(Detail.Shares) },
                     onOpenSettings = { openDetail(Detail.Settings) },
                     onOpenPreview = { detail = Detail.Preview(it) },
+                    onGoTransfer = { tab = 1 },
                 )
 
                 1 -> TransferScreen()

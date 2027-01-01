@@ -25,9 +25,40 @@ class DownloadJob(
     var received by mutableStateOf(0L)
     var message by mutableStateOf("")
     var path by mutableStateOf("")
+    var speed by mutableStateOf(0L)
+
+    private var lastTs = 0L
+    private var lastAmount = 0L
 
     val progress: Float
         get() = if (size <= 0) 0f else (received.toFloat() / size).coerceIn(0f, 1f)
+
+    val remaining: Long
+        get() = (size - received).coerceAtLeast(0)
+
+    /** 和上传一样：0.4 秒采一次样算速率 */
+    fun markReceived(n: Long) {
+        received = n
+        val now = System.currentTimeMillis()
+        if (lastTs == 0L) {
+            lastTs = now
+            lastAmount = n
+            return
+        }
+        val dt = now - lastTs
+        if (dt >= 400) {
+            speed = (((n - lastAmount) * 1000) / dt).coerceAtLeast(0)
+            lastTs = now
+            lastAmount = n
+        }
+    }
+
+    fun resetProgress() {
+        received = 0
+        speed = 0
+        lastTs = 0
+        lastAmount = 0
+    }
 }
 
 /**
@@ -65,7 +96,7 @@ object Downloads {
     fun retry(job: DownloadJob) {
         job.state = DownloadState.QUEUED
         job.message = ""
-        job.received = 0
+        job.resetProgress()
         scope.launch { pump() }
     }
 
@@ -80,10 +111,11 @@ object Downloads {
                 job.state = DownloadState.RUNNING
                 try {
                     val f = Thumbs.downloadOriginal(job.nodeId, job.displayName, targetDir()) { sent ->
-                        job.received = sent
+                        job.markReceived(sent)
                     }
                     job.path = f.absolutePath
-                    job.received = if (job.size > 0) job.size else job.received
+                    if (job.size > 0) job.markReceived(job.size)
+                    job.speed = 0
                     job.state = DownloadState.DONE
                 } catch (e: Exception) {
                     job.state = DownloadState.FAILED

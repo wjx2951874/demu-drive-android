@@ -43,5 +43,5 @@ object CrashLog {
 
 /** 只在崩溃日志里标一下版本，避免和旧日志混在一起 */
 internal object DemoVersion {
-    const val NAME = "1.1.5"
+    const val NAME = "1.1.6"
 }

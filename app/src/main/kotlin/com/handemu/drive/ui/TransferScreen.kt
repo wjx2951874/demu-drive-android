@@ -36,6 +36,8 @@ import com.handemu.drive.core.UploadJob
 import com.handemu.drive.core.UploadState
 import com.handemu.drive.core.Uploads
 import com.handemu.drive.core.bytesText
+import com.handemu.drive.core.etaText
+import com.handemu.drive.core.rateText
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -200,7 +202,11 @@ private fun UploadRow(job: UploadJob, trailing: @Composable (() -> Unit)? = null
             Text(
                 when (job.state) {
                     UploadState.QUEUED -> "排队中"
-                    UploadState.RUNNING -> "${bytesText(job.sent)} / ${bytesText(job.size)} · ${(job.progress * 100).toInt()}%"
+                    UploadState.RUNNING -> run {
+                        val eta = etaText(job.remaining, job.speed)
+                        "${bytesText(job.sent)} / ${bytesText(job.size)} · ${(job.progress * 100).toInt()}% · ${rateText(job.speed)}" +
+                            if (eta.isBlank()) "" else " · $eta"
+                    }
                     UploadState.DONE -> "已完成 · ${bytesText(job.size)}"
                     UploadState.FAILED -> job.message.ifBlank { "没传成功" }
                     UploadState.CANCELED -> "已取消"
@@ -238,7 +244,12 @@ private fun DownloadRow(job: DownloadJob, trailing: @Composable (() -> Unit)? = 
             Text(
                 when (job.state) {
                     DownloadState.QUEUED -> "排队中"
-                    DownloadState.RUNNING -> "${bytesText(job.received)} / ${bytesText(job.size)}"
+                    DownloadState.RUNNING -> run {
+                        val pct = (job.progress * 100).toInt()
+                        val eta = etaText(job.remaining, job.speed)
+                        "${bytesText(job.received)} / ${bytesText(job.size)} · $pct% · ${rateText(job.speed)}" +
+                            if (eta.isBlank()) "" else " · $eta"
+                    }
                     DownloadState.DONE -> "已存到 Download/Demu微盘"
                     DownloadState.FAILED -> job.message.ifBlank { "没下成功" }
                 },
