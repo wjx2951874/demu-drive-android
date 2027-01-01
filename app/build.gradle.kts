@@ -19,7 +19,11 @@ val keystorePath = signingValue("DEMUDRIVE_KEYSTORE", "demudrive.keystore")
 
 android {
     namespace = "com.handemu.drive"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.handemu.drive"
@@ -82,10 +86,10 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
 
     // Miuix —— HyperOS 设计规范组件库
-    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.4")
-    implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.4")
-    implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.4")
-    implementation("top.yukonga.miuix.kmp:miuix-icons-android:0.9.4")
+    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc02")
+    implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc02")
+    implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc02")
+    implementation("top.yukonga.miuix.kmp:miuix-icons-android:0.9.5-rc02")
     implementation("androidx.compose.material:material-icons-core:1.7.8")
 
     // Miuix 弹窗/菜单内部引用 androidx.navigationevent，缺了直接编译不过
