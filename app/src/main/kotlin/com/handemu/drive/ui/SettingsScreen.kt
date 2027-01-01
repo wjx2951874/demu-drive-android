@@ -36,13 +36,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.handemu.drive.core.Backup
+import com.handemu.drive.core.AppState
 import com.handemu.drive.core.CrashLog
+import com.handemu.drive.ui.glass.LocalLiquidBackdrop
 import com.handemu.drive.core.Store
 import com.handemu.drive.core.Thumbs
 import com.handemu.drive.core.Uploads
 import com.handemu.drive.core.bytesText
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -64,6 +68,8 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val color = MiuixTheme.colorScheme
     val scroll = MiuixScrollBehavior()
+    // 玻璃下拉要采样整页内容：AppShell 已经把录制层挂在这个 local 上
+    val backdrop = LocalLiquidBackdrop.current
 
     var backupOn by remember { mutableStateOf(Store.backupEnabled) }
     var wifiOnly by remember { mutableStateOf(Store.backupWifiOnly) }
@@ -222,18 +228,27 @@ fun SettingsScreen(
             SectionTitle("外观")
             Card(Modifier.fillMaxWidth()) {
                 Column {
-                    RadioLine("柔光玻璃底栏", "官方组件，胶囊里透出下面的内容，两边留白不贴边", barMode == 0) {
-                        onBarMode(0)
-                    }
-                    RadioLine("液态玻璃底栏", "折射 + 色散 + 高光，观感最重，也最费电", barMode == 1) {
-                        onBarMode(1)
-                    }
-                    RadioLine("悬浮底栏", "浮在上面只做模糊，不折射，老机型更稳", barMode == 2) {
-                        onBarMode(2)
-                    }
-                    RadioLine("默认底栏", "贴底的一条普通导航，最省电", barMode == 3) {
-                        onBarMode(3)
-                    }
+                    // 和 HyperFlow / KernelSU 一样：外观类多选一用官方玻璃下拉（点开弹列表勾选），
+                    // 不再自绘一排圆点 —— 那种既不像系统设置，也看不出当前是哪一项。
+                    GlassDropdownPreference(
+                        title = "界面外观",
+                        summary = THEME_MODE_LABELS[AppState.themeMode.coerceIn(0, 2)],
+                        items = THEME_MODE_LABELS,
+                        selectedIndex = AppState.themeMode.coerceIn(0, 2),
+                        backdrop = backdrop ?: rememberLayerBackdrop(),
+                        onSelectedIndexChange = { i ->
+                            AppState.themeMode = i
+                            Store.themeMode = i
+                        },
+                    )
+                    GlassDropdownPreference(
+                        title = "底栏形态",
+                        summary = barModeSummary(barMode),
+                        items = BAR_MODE_LABELS,
+                        selectedIndex = barMode.coerceIn(0, BAR_MODE_LABELS.lastIndex),
+                        backdrop = backdrop ?: rememberLayerBackdrop(),
+                        onSelectedIndexChange = { i -> onBarMode(i) },
+                    )
                 }
             }
 
@@ -248,9 +263,9 @@ fun SettingsScreen(
                     )
                     ArrowPreference(
                         title = "关于",
-                        summary = "Demu 微盘 1.1.1 · 和服务端共用一份空间",
+                        summary = "Demu 微盘 1.1.2 · 和服务端共用一份空间",
                         onClick = {
-                            Toaster.show("Demu 微盘 Android 1.1.1")
+                            Toaster.show("Demu 微盘 Android 1.1.2")
                         },
                     )
                     ArrowPreference(
@@ -280,6 +295,18 @@ fun SettingsScreen(
             Spacer(Modifier.height(30.dp))
         }
     }
+}
+
+/** 四态的展示顺序：和设置里选到的下标一一对应（0..3） */
+private val THEME_MODE_LABELS = listOf("跟随系统", "浅色", "深色")
+
+private val BAR_MODE_LABELS = listOf("柔光玻璃", "液态玻璃", "悬浮", "默认")
+
+private fun barModeSummary(mode: Int): String = when (mode) {
+    0 -> "官方模糊材质，胶囊里透出下面的内容，两边留白"
+    1 -> "iOS 风格折射 + 色散 + 高光，观感最重也最费电"
+    2 -> "胶囊浮在上面只做模糊，不折射，老机型更稳"
+    else -> "贴底的一条普通导航，最省电"
 }
 
 fun isWifi(ctx: Context): Boolean {

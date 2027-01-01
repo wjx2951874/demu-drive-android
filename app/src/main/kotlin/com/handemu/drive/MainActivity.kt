@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import com.handemu.drive.core.AppState
 import com.handemu.drive.core.CrashLog
 import com.handemu.drive.core.Store
 import com.handemu.drive.core.Thumbs
@@ -32,7 +33,16 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppRoot() {
-    val controller = remember { ThemeController(ColorSchemeMode.System) }
+    val themeMode = AppState.themeMode
+    val controller = remember(themeMode) {
+        ThemeController(
+            when (themeMode) {
+                1 -> ColorSchemeMode.Light
+                2 -> ColorSchemeMode.Dark
+                else -> ColorSchemeMode.System
+            }
+        )
+    }
 
     // Miuix 的弹窗/菜单内部会调 NavigationBackHandler，而它们被提升到根 Scaffold 的
     // 独立 composition，读不到 LocalNavigationEventDispatcherOwner 会直接闪退，

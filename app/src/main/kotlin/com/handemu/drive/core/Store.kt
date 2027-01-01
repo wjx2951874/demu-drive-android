@@ -7,6 +7,11 @@ import android.content.SharedPreferences
 object Store {
     private lateinit var sp: SharedPreferences
 
+    /** 界面外观：0 跟随系统 / 1 浅色 / 2 深色 */
+    var themeMode: Int
+        get() = sp.getInt("theme_mode", 0).takeIf { it in 0..2 } ?: 0
+        set(v) = sp.edit().putInt("theme_mode", if (v in 0..2) v else 0).apply()
+
     /** 柔和玻璃（官方胶囊），四态里的默认值 */
     const val BAR_MODE_GLASS = 0
 

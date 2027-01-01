@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,7 +49,11 @@ fun AppShell(
                 // 避免部分机型在重新 attach 时直接闪退。
                 .then(if (glassAvailable()) Modifier.layerBackdrop(glassBackdrop) else Modifier),
         ) {
-            content()
+            // 把录制层交给页面：设置页的玻璃下拉、弹层玻璃都从这里取样。
+            // （页面内的普通绘制不会主动采样，只有弹层那种独立 composition 才会用，不会递归。）
+            CompositionLocalProvider(LocalLiquidBackdrop provides glassBackdrop) {
+                content()
+            }
         }
         if (showBar) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {

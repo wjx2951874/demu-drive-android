@@ -65,6 +65,8 @@ object AppState {
     var uploading by mutableStateOf(0)
     var uploadDone by mutableStateOf(0)
     var lastError by mutableStateOf("")
+    /** 界面外观（0 跟随系统 / 1 浅 / 2 深），设置页改完主页立刻跟着变 */
+    var themeMode by mutableStateOf(Store.themeMode)
 
     fun clear() {
         loggedIn = false
