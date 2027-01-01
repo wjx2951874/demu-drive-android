@@ -29,8 +29,8 @@ android {
         applicationId = "com.handemu.drive"
         minSdk = 33
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.1.2"
+        versionCode = 9
+        versionName = "1.1.3"
     }
 
     signingConfigs {
@@ -87,7 +87,9 @@ dependencies {
 
     // Miuix —— HyperOS 设计规范组件库
     // 共享账户中心（和 stamp 课程表、DemuConnect 同一个库）
-    implementation("com.github.wjx2951874:demu-account-ui:v1.0.1")
+    // 账户中心用源码模块一起编译：jitpack 上那版是对着 Miuix 0.9.4 编的，
+    // 运行在 0.9.5-rc02 上 Scaffold/TopAppBar 签名对不上，进账户页会 NoSuchMethodError 闪退
+    implementation(project(":account-ui"))
     implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc02")
     implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc02")
     implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc02")

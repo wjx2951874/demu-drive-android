@@ -263,9 +263,9 @@ fun SettingsScreen(
                     )
                     ArrowPreference(
                         title = "关于",
-                        summary = "Demu 微盘 1.1.2 · 和服务端共用一份空间",
+                        summary = "Demu 微盘 1.1.3 · 和服务端共用一份空间",
                         onClick = {
-                            Toaster.show("Demu 微盘 Android 1.1.2")
+                            Toaster.show("Demu 微盘 Android 1.1.3")
                         },
                     )
                     ArrowPreference(

@@ -65,7 +65,6 @@ fun MeScreen(
 
     var profile by remember { mutableStateOf<DemuProfile?>(null) }
     var dav by remember { mutableStateOf<Repo.DavState?>(null) }
-    var confirmLogout by remember { mutableStateOf(false) }
     val adapter = remember { DemuAuthAdapter() }
 
     LaunchedEffect(Unit) {
@@ -206,47 +205,10 @@ fun MeScreen(
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
-            TextButton(
-                text = "退出登录",
-                onClick = { confirmLogout = true },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                "退出只清这台设备的登录态，云端文件不受影响",
-                style = MiuixTheme.textStyles.footnote2,
-                color = color.onSurface.copy(alpha = 0.4f),
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            )
-
             Spacer(Modifier.height(96.dp))
         }
     }
 
-    if (confirmLogout) {
-        OverlayDialog(
-            show = true,
-            title = "退出登录？",
-            summary = "这台设备会退出，云端文件都还在。下次登录要重新输账号密码。",
-            onDismissRequest = { confirmLogout = false },
-        ) {
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                TextButton(text = "算了", onClick = { confirmLogout = false }, modifier = Modifier.weight(1f))
-                Button(
-                    onClick = {
-                        confirmLogout = false
-                        scope.launch {
-                            Repo.logout()
-                            AppState.clear()
-                            onLoggedOut()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(color = androidx.compose.ui.graphics.Color(0xFFE5484D)),
-                    modifier = Modifier.weight(1f),
-                ) { Text("退出", color = androidx.compose.ui.graphics.Color.White) }
-            }
-        }
-    }
 }
 
 /** 拉不到账户资料时用本地缓存兜底，头像和昵称至少不空 */

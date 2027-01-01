@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "DemuDrive"
 include(":app")
+include(":account-ui")
