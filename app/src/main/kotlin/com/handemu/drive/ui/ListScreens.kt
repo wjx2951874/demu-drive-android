@@ -32,9 +32,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 最近访问 / 星标：同一套骨架，只换数据来源和文案 */
 @Composable
-fun RecentScreen(onOpenPreview: (DriveItem) -> Unit, onOpenFolder: (DriveItem) -> Unit) {
+fun RecentScreen(
+    onBack: () -> Unit,
+    onOpenPreview: (DriveItem) -> Unit,
+    onOpenFolder: (DriveItem) -> Unit,
+) {
     ItemListScreen(
         title = "最近访问",
+        onBack = onBack,
         emptyText = "还没打开过什么文件，去「文件」里点开一个，这里就有记录了",
         loader = { Repo.recent() },
         onOpenPreview = onOpenPreview,
@@ -43,9 +48,14 @@ fun RecentScreen(onOpenPreview: (DriveItem) -> Unit, onOpenFolder: (DriveItem) -
 }
 
 @Composable
-fun StarredScreen(onOpenPreview: (DriveItem) -> Unit, onOpenFolder: (DriveItem) -> Unit) {
+fun StarredScreen(
+    onBack: () -> Unit,
+    onOpenPreview: (DriveItem) -> Unit,
+    onOpenFolder: (DriveItem) -> Unit,
+) {
     ItemListScreen(
         title = "星标",
+        onBack = onBack,
         emptyText = "还没给任何文件加星。在文件上点右边的「…」，选「加星标」",
         loader = { Repo.starred() },
         onOpenPreview = onOpenPreview,
@@ -56,6 +66,7 @@ fun StarredScreen(onOpenPreview: (DriveItem) -> Unit, onOpenFolder: (DriveItem) 
 @Composable
 private fun ItemListScreen(
     title: String,
+    onBack: () -> Unit,
     emptyText: String,
     loader: suspend () -> List<DriveItem>,
     onOpenPreview: (DriveItem) -> Unit,
@@ -87,6 +98,7 @@ private fun ItemListScreen(
                 titleColor = color.onSurface,
                 largeTitleColor = color.onSurface,
                 scrollBehavior = scroll,
+                navigationIcon = { MiuixBackButton(onClick = onBack) },
             )
         },
     ) { padding ->
@@ -120,7 +132,7 @@ private fun ItemListScreen(
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     item {
                         Spacer(Modifier.height(6.dp))
-                        PageHeader("${list.size} 项", Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                        GroupTitle("${list.size} 项", Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     items(list, key = { it.id }) { item ->
                         FileRow(
@@ -137,11 +149,11 @@ private fun ItemListScreen(
                     }
                     item {
                         Spacer(Modifier.height(10.dp))
-                        PageHeader(
+                        GroupTitle(
                             "点一行就打开；想改名、移动、分享，回「文件」里长按",
                             Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                         )
-                        Spacer(Modifier.height(130.dp))
+                        Spacer(Modifier.height(28.dp))
                     }
                 }
             }

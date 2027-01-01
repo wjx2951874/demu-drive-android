@@ -213,7 +213,7 @@ fun MeScreen(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) { Text("退出登录", color = Color(0xFFE5484D)) }
 
-            Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(96.dp))
         }
     }
 

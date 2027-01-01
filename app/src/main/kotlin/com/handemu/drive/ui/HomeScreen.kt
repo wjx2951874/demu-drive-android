@@ -62,6 +62,8 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.extended.AddFolder
+import top.yukonga.miuix.kmp.icon.extended.Favorites
+import top.yukonga.miuix.kmp.icon.extended.Recent
 import top.yukonga.miuix.kmp.icon.extended.File
 import top.yukonga.miuix.kmp.icon.extended.Folder
 import top.yukonga.miuix.kmp.icon.extended.More
@@ -73,9 +75,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun HomeScreen(
     jumpTo: String? = null,
     onJumpConsumed: () -> Unit = {},
+    onOpenRecent: () -> Unit,
+    onOpenStarred: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenShares: () -> Unit,
-    onOpenMe: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPreview: (DriveItem) -> Unit,
 ) {
@@ -187,6 +190,15 @@ fun HomeScreen(
 
             SpaceBar(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
 
+            // 最近 / 星标 不占底栏，放在这里当两个小入口
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                QuickChip("最近", MiuixIcons.Recent, onOpenRecent)
+                QuickChip("星标", MiuixIcons.Favorites, onOpenStarred)
+            }
+
             // 列表头：面包屑在左，上传 / 新建文件夹在右——主操作常显，不藏进抽屉
             Row(
                 Modifier.fillMaxWidth()
@@ -262,7 +274,7 @@ fun HomeScreen(
                                 onLongClick = { sheetItem = item },
                             )
                         }
-                        item { Spacer(Modifier.height(130.dp)) }
+                        item { Spacer(Modifier.height(96.dp)) }
                     }
                 }
             }
@@ -275,7 +287,6 @@ fun HomeScreen(
             onDismiss = { moreMenu = false },
             onTrash = { moreMenu = false; onOpenTrash() },
             onShares = { moreMenu = false; onOpenShares() },
-            onMe = { moreMenu = false; onOpenMe() },
             onSettings = { moreMenu = false; onOpenSettings() },
         )
     }
@@ -659,5 +670,23 @@ private fun ButtonSecondary(
         Icon(icon, contentDescription = null, tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(text)
+    }
+}
+
+/** 快捷入口胶囊：和分组标题同行的那种小入口，圆角 14、主色 10% 底 */
+@Composable
+private fun QuickChip(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    val color = MiuixTheme.colorScheme
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(color.onSurface.copy(alpha = 0.06f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = color.primary, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MiuixTheme.textStyles.footnote1, color = color.onSurface.copy(alpha = 0.8f))
     }
 }

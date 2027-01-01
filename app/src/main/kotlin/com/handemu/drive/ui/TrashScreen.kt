@@ -147,7 +147,7 @@ fun TrashScreen(onBack: (() -> Unit)? = null) {
                             }
                         }
                     }
-                    item { Spacer(Modifier.height(30.dp)) }
+                    item { Spacer(Modifier.height(28.dp)) }
                 }
             }
         }

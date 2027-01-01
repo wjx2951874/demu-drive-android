@@ -23,6 +23,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,7 +40,18 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Share
+import top.yukonga.miuix.kmp.icon.extended.Settings
 
 @Composable
 private fun SheetRow(text: String, danger: Boolean = false, onClick: () -> Unit) {
@@ -322,15 +335,67 @@ fun MoreSheet(
     onDismiss: () -> Unit,
     onTrash: () -> Unit,
     onShares: () -> Unit,
-    onMe: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    OverlayDialog(show = true, title = "更多", onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            SheetRow("回收站（留 10 天）") { onTrash() }
-            SheetRow("我的分享") { onShares() }
-            SheetRow("个人中心") { onMe() }
-            SheetRow("设置") { onSettings() }
+    // 和 stamp 课程表一样的右上角气泡菜单：点「⋮」就地弹出，不再居中弹大框
+    OverlayListPopup(
+        show = true,
+        alignment = PopupPositionProvider.Align.End,
+        onDismissRequest = onDismiss,
+        enableWindowDim = false,
+        popupPositionProvider = MenuPositionProvider,
+    ) {
+        Column(
+            Modifier
+                .width(232.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(MiuixTheme.colorScheme.surface)
+                .padding(vertical = 6.dp)
+        ) {
+            MenuRow(MiuixIcons.Delete, "回收站", "留 10 天") { onTrash() }
+            MenuRow(MiuixIcons.Share, "我的分享", "") { onShares() }
+            MenuRow(MiuixIcons.Settings, "设置", "") { onSettings() }
         }
     }
+}
+
+@Composable
+private fun MenuRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    hint: String,
+    onClick: () -> Unit,
+) {
+    val color = MiuixTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = color.onSurface.copy(alpha = 0.75f), modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(title, style = MiuixTheme.textStyles.body1, color = color.onSurface)
+        Spacer(Modifier.weight(1f))
+        if (hint.isNotEmpty()) {
+            Text(hint, style = MiuixTheme.textStyles.footnote1, color = color.onSurface.copy(alpha = 0.45f))
+        }
+    }
+}
+
+/** 菜单贴着锚点右上角往下挂，左右贴边内收 8dp */
+private object MenuPositionProvider : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntRect,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+        popupBounds: IntRect,
+        align: PopupPositionProvider.Align,
+    ): IntOffset {
+        val x = (anchorBounds.right - popupContentSize.width).coerceAtLeast(8)
+        val maxY = (windowSize.height - popupContentSize.height).coerceAtLeast(0)
+        val y = anchorBounds.bottom.coerceIn(0, maxY)
+        return IntOffset(x, y)
+    }
+
+    override fun getMargins(): PaddingValues = PaddingValues(0.dp)
 }

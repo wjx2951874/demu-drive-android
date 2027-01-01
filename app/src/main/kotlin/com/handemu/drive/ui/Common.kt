@@ -106,22 +106,15 @@ fun errorText(e: Throwable): String = when (e) {
     else -> e.message ?: "出了点问题"
 }
 
-/** 分组小标题：左上角 13sp 55% 灰字（和 DemuConnect 设备页同一套） */
+/** 分组小标题：照搬 stamp 课程表的 GroupTitle —— body2、onBackground 0.5、左边 16、上 16 下 8 */
 @Composable
-fun PageHeader(text: String, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
-    Row(
-        modifier.fillMaxWidth().padding(start = 4.dp, end = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-            modifier = Modifier.weight(1f),
-        )
-        trailing?.invoke()
-    }
+fun GroupTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+        modifier = modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
+    )
 }
 
 /** 小圆底图标按钮：30dp、12% 主色底（列表头右侧那种加号） */

@@ -54,6 +54,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenGuide: () -> Unit,
+    onOpenTrash: () -> Unit = {},
+    onOpenShares: () -> Unit = {},
     barMode: Int = 0,
     onBarMode: (Int) -> Unit = {},
 ) {
@@ -170,6 +172,23 @@ fun SettingsScreen(
                                 startBackup()
                             }
                         },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            SectionTitle("文件")
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    ArrowPreference(
+                        title = "回收站",
+                        summary = "删掉的文件留 10 天，到期自动彻底删除；可以在这里还原",
+                        onClick = onOpenTrash,
+                    )
+                    ArrowPreference(
+                        title = "我的分享",
+                        summary = "看已经发出去的链接，随时撤回",
+                        onClick = onOpenShares,
                     )
                 }
             }

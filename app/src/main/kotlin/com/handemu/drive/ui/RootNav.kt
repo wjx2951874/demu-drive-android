@@ -34,19 +34,21 @@ import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.icon.extended.Folder
 import top.yukonga.miuix.kmp.icon.extended.Recent
+import top.yukonga.miuix.kmp.icon.extended.UploadCloud
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 一级页面：五个 Tab，底栏是悬浮胶囊（可切玻璃/悬浮/默认） */
 private val TABS: List<Pair<String, ImageVector>> = listOf(
     "文件" to MiuixIcons.Folder,
-    "最近" to MiuixIcons.Recent,
-    "星标" to MiuixIcons.Favorites,
-    "回收站" to MiuixIcons.Delete,
+    "传输" to MiuixIcons.UploadCloud,
     "我的" to Icons.Filled.Person,
 )
 
 /** 二级页：整屏进入，底栏收起，系统返回先回上一级而不是退出 App */
 sealed interface Detail {
+    data object Recent : Detail
+    data object Starred : Detail
+    data object Trash : Detail
     data object Settings : Detail
     data object Guide : Detail
     data object Shares : Detail
@@ -114,6 +116,12 @@ private fun MainShell() {
     var detail by remember { mutableStateOf<Detail?>(null) }
     var barMode by remember { mutableIntStateOf(Store.barMode) }
     var folderJump by remember { mutableStateOf<String?>(null) }
+    // 二级页的返回目标：从设置点进回收站就回设置，从别处进来就回 Tab
+    var backTo by remember { mutableStateOf<Detail?>(null) }
+    val openDetail: (Detail) -> Unit = { d ->
+        backTo = detail
+        detail = d
+    }
 
     val inPreview = detail is Detail.Preview
 
@@ -128,12 +136,17 @@ private fun MainShell() {
             tab = i
             detail = null
         },
-        showBar = !inPreview,
+        showBar = detail == null && !inPreview,
     ) {
         when (val d = detail) {
             Detail.Settings -> SettingsScreen(
-                onBack = { detail = null },
-                onOpenGuide = { detail = Detail.Guide },
+                onBack = {
+                    detail = backTo
+                    backTo = null
+                },
+                onOpenGuide = { openDetail(Detail.Guide) },
+                onOpenTrash = { openDetail(Detail.Trash) },
+                onOpenShares = { openDetail(Detail.Shares) },
                 barMode = barMode,
                 onBarMode = {
                     barMode = it
@@ -143,7 +156,11 @@ private fun MainShell() {
 
             Detail.Guide -> GuideScreen(onBack = { detail = Detail.Settings })
 
-            Detail.Shares -> SharesScreen(onBack = { detail = null })
+
+            Detail.Shares -> SharesScreen(onBack = {
+                detail = backTo
+                backTo = null
+            })
 
             is Detail.Preview -> PreviewScreen(
                 item = d.item,
@@ -151,37 +168,53 @@ private fun MainShell() {
                 onUnauthorized = { AppState.loggedIn = false },
             )
 
+            Detail.Recent -> RecentScreen(
+                onBack = {
+                    detail = backTo
+                    backTo = null
+                },
+                onOpenPreview = { detail = Detail.Preview(it) },
+                onOpenFolder = {
+                    folderJump = it.id
+                    detail = null
+                    tab = 0
+                },
+            )
+
+            Detail.Starred -> StarredScreen(
+                onBack = {
+                    detail = backTo
+                    backTo = null
+                },
+                onOpenPreview = { detail = Detail.Preview(it) },
+                onOpenFolder = {
+                    folderJump = it.id
+                    detail = null
+                    tab = 0
+                },
+            )
+
+            Detail.Trash -> TrashScreen(onBack = {
+                detail = backTo
+                backTo = null
+            })
+
             null -> when (tab) {
                 0 -> HomeScreen(
                     jumpTo = folderJump,
                     onJumpConsumed = { folderJump = null },
-                    onOpenTrash = { tab = 3 },
-                    onOpenShares = { detail = Detail.Shares },
-                    onOpenMe = { tab = 4 },
-                    onOpenSettings = { detail = Detail.Settings },
+                    onOpenRecent = { openDetail(Detail.Recent) },
+                    onOpenStarred = { openDetail(Detail.Starred) },
+                    onOpenTrash = { openDetail(Detail.Trash) },
+                    onOpenShares = { openDetail(Detail.Shares) },
+                    onOpenSettings = { openDetail(Detail.Settings) },
                     onOpenPreview = { detail = Detail.Preview(it) },
                 )
 
-                1 -> RecentScreen(
-                    onOpenPreview = { detail = Detail.Preview(it) },
-                    onOpenFolder = {
-                        folderJump = it.id
-                        tab = 0
-                    },
-                )
-
-                2 -> StarredScreen(
-                    onOpenPreview = { detail = Detail.Preview(it) },
-                    onOpenFolder = {
-                        folderJump = it.id
-                        tab = 0
-                    },
-                )
-
-                3 -> TrashScreen()
+                1 -> TransferScreen()
 
                 else -> MeScreen(
-                    onOpenSettings = { detail = Detail.Settings },
+                    onOpenSettings = { openDetail(Detail.Settings) },
                     onLoggedOut = { AppState.loggedIn = false },
                 )
             }
