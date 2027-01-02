@@ -97,6 +97,7 @@ fun ToastHost(modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
 fun iconOf(item: DriveItem): ImageVector = when {
     item.isFolder -> rememberMiuixIcon(MiuixIcons.Symbol.Folder)
     item.isImage -> rememberMiuixIcon(MiuixIcons.Symbol.Image)

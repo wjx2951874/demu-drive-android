@@ -71,7 +71,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AddFolder
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
-import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.icon.symbol.RecentTasks
 import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.More
@@ -227,7 +227,7 @@ fun HomeScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                QuickChip("最近", rememberMiuixIcon(MiuixIcons.Symbol.Recent), view == 1) { view = if (view == 1) 0 else 1 }
+                QuickChip("最近", rememberMiuixIcon(MiuixIcons.Symbol.RecentTasks), view == 1) { view = if (view == 1) 0 else 1 }
                 QuickChip("星标", rememberMiuixIcon(MiuixIcons.Symbol.Favorites), view == 2) { view = if (view == 2) 0 else 2 }
             }
 
