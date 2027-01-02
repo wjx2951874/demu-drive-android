@@ -44,9 +44,9 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.layout.PaddingValues
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 
 @Composable
 private fun SheetRow(text: String, danger: Boolean = false, onClick: () -> Unit) {
@@ -344,9 +344,9 @@ fun MoreSheet(
         title = "更多",
     ) {
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-            MenuRow(MiuixIcons.Delete, "回收站", "留 10 天") { onTrash() }
-            MenuRow(MiuixIcons.Share, "我的分享", "") { onShares() }
-            MenuRow(MiuixIcons.Settings, "设置", "") { onSettings() }
+            MenuRow(rememberMiuixIcon(MiuixIcons.Symbol.Delete), "回收站", "留 10 天") { onTrash() }
+            MenuRow(rememberMiuixIcon(MiuixIcons.Symbol.Share), "我的分享", "") { onShares() }
+            MenuRow(rememberMiuixIcon(MiuixIcons.Symbol.Settings), "设置", "") { onSettings() }
         }
     }
 }

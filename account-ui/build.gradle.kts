@@ -42,8 +42,8 @@ dependencies {
     // Miuix 0.9.4 内部引用 androidx.navigationevent，缺这两个会编译不过
     implementation("androidx.navigationevent:navigationevent:1.1.2")
     implementation("androidx.navigationevent:navigationevent-compose:1.1.2")
-    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc02")
-    implementation("top.yukonga.miuix.kmp:miuix-icons-android:0.9.5-rc02")
+    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc08")
+    implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-android:0.9.5-rc08")
 }
 
 kotlin {

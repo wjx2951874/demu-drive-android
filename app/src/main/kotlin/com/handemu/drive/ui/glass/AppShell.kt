@@ -35,10 +35,7 @@ fun AppShell(
 ) {
     val surface = MiuixTheme.colorScheme.surface
     val glass = glassAvailable() && barMode != BAR_DEFAULT
-    val glassBackdrop = rememberLayerBackdrop {
-        drawRect(surface)
-        drawContent()
-    }
+    val glassBackdrop = rememberLayerBackdrop(backgroundColor = surface)
     Box(Modifier.fillMaxSize().background(surface)) {
         // 页面内容层：只录页面，胶囊在它外面；两者是同一内容 Box 的兄弟节点。
         Box(

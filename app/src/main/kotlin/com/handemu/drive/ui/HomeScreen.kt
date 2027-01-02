@@ -68,15 +68,15 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.AddFolder
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.AddFolder
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -202,10 +202,10 @@ fun HomeScreen(
                         searching = !searching
                         if (!searching) query = ""
                     }) {
-                        Icon(MiuixIcons.Search, contentDescription = "搜索")
+                        Icon(rememberMiuixIcon(MiuixIcons.Symbol.Search), contentDescription = "搜索")
                     }
                     IconButton(onClick = { moreMenu = true }) {
-                        Icon(MiuixIcons.More, contentDescription = "更多")
+                        Icon(rememberMiuixIcon(MiuixIcons.Symbol.More), contentDescription = "更多")
                     }
                     MoreSheet(
                         show = moreMenu,
@@ -227,8 +227,8 @@ fun HomeScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                QuickChip("最近", MiuixIcons.Recent, view == 1) { view = if (view == 1) 0 else 1 }
-                QuickChip("星标", MiuixIcons.Favorites, view == 2) { view = if (view == 2) 0 else 2 }
+                QuickChip("最近", rememberMiuixIcon(MiuixIcons.Symbol.Recent), view == 1) { view = if (view == 1) 0 else 1 }
+                QuickChip("星标", rememberMiuixIcon(MiuixIcons.Symbol.Favorites), view == 2) { view = if (view == 2) 0 else 2 }
             }
 
             // 列表头：面包屑在左，上传 / 新建文件夹在右——主操作常显，不藏进抽屉
@@ -254,11 +254,11 @@ fun HomeScreen(
                     }
                 }
                 RoundMiniButton(
-                    MiuixIcons.AddFolder,
+                    rememberMiuixIcon(MiuixIcons.Symbol.AddFolder),
                     "新建文件夹",
                     tint = color.onSurface.copy(alpha = 0.65f),
                 ) { newFolder = true }
-                RoundMiniButton(MiuixIcons.UploadCloud, "上传文件", tint = color.primary) {
+                RoundMiniButton(rememberMiuixIcon(MiuixIcons.Symbol.UploadCloud), "上传文件", tint = color.primary) {
                     pickFiles.launch(arrayOf("*/*"))
                 }
             }
@@ -553,7 +553,7 @@ private fun EmptyBlock(text: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            MiuixIcons.Folder,
+            rememberMiuixIcon(MiuixIcons.Symbol.Folder),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.25f),
             modifier = Modifier.size(56.dp),
@@ -652,7 +652,7 @@ fun ThumbImage(id: String, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                MiuixIcons.File,
+                rememberMiuixIcon(MiuixIcons.Symbol.File),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                 modifier = Modifier.size(18.dp),

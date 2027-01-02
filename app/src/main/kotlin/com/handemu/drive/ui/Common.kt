@@ -30,13 +30,13 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Music
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Play
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Music
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun MiuixBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick = onClick, modifier = modifier) {
-        Icon(imageVector = MiuixIcons.Back, contentDescription = "返回")
+        Icon(imageVector = rememberMiuixIcon(MiuixIcons.Symbol.Back), contentDescription = "返回")
     }
 }
 
@@ -98,12 +98,12 @@ fun ToastHost(modifier: Modifier = Modifier) {
 }
 
 fun iconOf(item: DriveItem): ImageVector = when {
-    item.isFolder -> MiuixIcons.Folder
-    item.isImage -> MiuixIcons.Image
-    item.isVideo -> MiuixIcons.Play
-    item.mime.startsWith("audio/") -> MiuixIcons.Music
-    item.isText -> MiuixIcons.Notes
-    else -> MiuixIcons.File
+    item.isFolder -> rememberMiuixIcon(MiuixIcons.Symbol.Folder)
+    item.isImage -> rememberMiuixIcon(MiuixIcons.Symbol.Image)
+    item.isVideo -> rememberMiuixIcon(MiuixIcons.Symbol.Play)
+    item.mime.startsWith("audio/") -> rememberMiuixIcon(MiuixIcons.Symbol.Music)
+    item.isText -> rememberMiuixIcon(MiuixIcons.Symbol.Notes)
+    else -> rememberMiuixIcon(MiuixIcons.Symbol.File)
 }
 
 fun errorText(e: Throwable): String = when (e) {

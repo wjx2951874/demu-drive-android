@@ -29,9 +29,9 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Backup
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 首次启动引导：三屏，讲清楚「空间 / 笔记联动 / 回收站 10 天」。 */
@@ -42,17 +42,17 @@ fun OnboardingScreen(onDone: () -> Unit) {
 
     val pages = listOf(
         Triple(
-            MiuixIcons.Backup,
+            rememberMiuixIcon(MiuixIcons.Symbol.Backup),
             "一个空间，处处都在",
             "手机、电脑网页、Demu 笔记共用同一份空间。从这里传上去的文件，笔记里能直接用；网页上放的图，这里也看得到。",
         ),
         Triple(
-            MiuixIcons.Notes,
+            rememberMiuixIcon(MiuixIcons.Symbol.Notes),
             "笔记用着的文件，盘里锁着",
             "笔记里插的图片和附件，在微盘里删不掉也挪不走，只能回笔记里处理。反过来，只要笔记里还在用，字节就一直留着。",
         ),
         Triple(
-            MiuixIcons.Delete,
+            rememberMiuixIcon(MiuixIcons.Symbol.Delete),
             "删掉的东西留十天",
             "移入回收站的文件保留 10 天，到期自动清理、释放空间。笔记还在用的会退回盘里继续保留，不会让笔记里的图裂开。",
         ),

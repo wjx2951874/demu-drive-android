@@ -29,8 +29,8 @@ android {
         applicationId = "com.handemu.drive"
         minSdk = 33
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.1.6"
+        versionCode = 13
+        versionName = "1.1.7"
     }
 
     signingConfigs {
@@ -88,15 +88,15 @@ dependencies {
     // Miuix —— HyperOS 设计规范组件库
     // 共享账户中心（和 stamp 课程表、DemuConnect 同一个库）
     // 账户中心用源码模块一起编译：jitpack 上那版是对着 Miuix 0.9.4 编的，
-    // 运行在 0.9.5-rc02 上 Scaffold/TopAppBar 签名对不上，进账户页会 NoSuchMethodError 闪退
+    // 运行在 0.9.5-rc08 上 Scaffold/TopAppBar 签名对不上，进账户页会 NoSuchMethodError 闪退
     implementation(project(":account-ui"))
-    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc02")
-    implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc02")
-    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc02")
-    implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc02")
-    implementation("top.yukonga.miuix.kmp:miuix-icons-android:0.9.5-rc02")
-    implementation("top.yukonga.miuix.kmp:miuix-material-android:0.9.5-rc02")
-    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc02")
+    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc08")
+    implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc08")
+    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc08")
+    implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc08")
+    implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-android:0.9.5-rc08")
+    implementation("top.yukonga.miuix.kmp:miuix-material-android:0.9.5-rc08")
+    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc08")
     implementation("androidx.compose.material:material-icons-core:1.7.8")
 
     // Miuix 弹窗/菜单内部引用 androidx.navigationevent，缺了直接编译不过

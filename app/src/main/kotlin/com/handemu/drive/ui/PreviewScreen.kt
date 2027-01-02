@@ -43,9 +43,9 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Download
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -91,7 +91,7 @@ fun PreviewScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            MiuixIcons.Back,
+                            rememberMiuixIcon(MiuixIcons.Symbol.Back),
                             contentDescription = "返回",
                             tint = if (item.isImage) Color.White else color.onSurface,
                         )
@@ -174,7 +174,7 @@ fun PreviewScreen(
                         colors = ButtonDefaults.buttonColorsPrimary(),
                         modifier = Modifier.weight(1f).height(46.dp),
                     ) {
-                        Icon(MiuixIcons.Download, contentDescription = null, tint = Color.White)
+                        Icon(rememberMiuixIcon(MiuixIcons.Symbol.Download), contentDescription = null, tint = Color.White)
                         Spacer(Modifier.width(6.dp))
                         Text(if (downloading) "正在下载" else "下载到手机", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

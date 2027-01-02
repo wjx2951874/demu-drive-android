@@ -29,17 +29,17 @@ import com.handemu.drive.ui.glass.AppShell
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 一级页面：五个 Tab，底栏是悬浮胶囊（可切玻璃/悬浮/默认） */
 private val TABS: List<Pair<String, ImageVector>> = listOf(
-    "文件" to MiuixIcons.Folder,
-    "传输" to MiuixIcons.UploadCloud,
+    "文件" to rememberMiuixIcon(MiuixIcons.Symbol.Folder),
+    "传输" to rememberMiuixIcon(MiuixIcons.Symbol.UploadCloud),
     "我的" to Icons.Filled.Person,
 )
 
