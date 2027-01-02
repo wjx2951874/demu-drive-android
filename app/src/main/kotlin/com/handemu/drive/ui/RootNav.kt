@@ -34,12 +34,13 @@ import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.RecentTasks
 import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 一级页面：五个 Tab，底栏是悬浮胶囊（可切玻璃/悬浮/默认） */
 private val TABS: List<Pair<String, ImageVector>> = listOf(
-    "文件" to rememberMiuixIcon(MiuixIcons.Symbol.Folder),
-    "传输" to rememberMiuixIcon(MiuixIcons.Symbol.UploadCloud),
+    "文件" to MiuixIcons.Symbol.Folder.toImageVector(),
+    "传输" to MiuixIcons.Symbol.UploadCloud.toImageVector(),
     "我的" to Icons.Filled.Person,
 )
 
